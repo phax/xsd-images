@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+
+    Copyright (C) 2026 Philip Helger (www.helger.com)
+    philip[at]helger[dot]com
+
+    Licensed under the Apache License, Version 2.0 (the "License");
+    you may not use this file except in compliance with the License.
+    You may obtain a copy of the License at
+
+            http://www.apache.org/licenses/LICENSE-2.0
+
+    Unless required by applicable law or agreed to in writing, software
+    distributed under the License is distributed on an "AS IS" BASIS,
+    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+    See the License for the specific language governing permissions and
+    limitations under the License.
+
+-->
+<!-- Test schema covering the constructs the diagrams distinguish -->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           xmlns="urn:test:main"
+           xmlns:o="urn:test:other"
+           targetNamespace="urn:test:main"
+           elementFormDefault="qualified">
+  <xs:import namespace="urn:test:other" schemaLocation="other.xsd" />
+
+  <xs:element name="Order" type="OrderType" />
+  <xs:element name="Note" type="xs:string" />
+  <xs:element name="Folder" type="FolderType" />
+
+  <xs:simpleType name="CodeType">
+    <xs:restriction base="xs:token">
+      <xs:enumeration value="A" />
+      <xs:enumeration value="B" />
+      <xs:enumeration value="C" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:complexType name="BaseType">
+    <xs:sequence>
+      <xs:element name="ID" type="xs:string" />
+    </xs:sequence>
+  </xs:complexType>
+
+  <xs:complexType name="OrderType">
+    <xs:complexContent>
+      <xs:extension base="BaseType">
+        <xs:sequence>
+          <xs:element ref="Note" minOccurs="0" maxOccurs="unbounded" />
+          <xs:element name="Code" type="CodeType" />
+          <xs:choice minOccurs="1" maxOccurs="unbounded">
+            <xs:element name="Line" type="LineType" />
+            <xs:element ref="o:Address" />
+          </xs:choice>
+          <xs:element name="Flags" minOccurs="0">
+            <xs:complexType>
+              <xs:all>
+                <xs:element name="Urgent" type="xs:boolean" />
+                <xs:element name="Gift" type="xs:boolean" minOccurs="0" />
+              </xs:all>
+            </xs:complexType>
+          </xs:element>
+          <xs:any namespace="##local" processContents="lax" minOccurs="0" />
+        </xs:sequence>
+        <xs:attribute name="Version" type="xs:string" use="required" />
+        <xs:attribute name="Lang" type="xs:language" default="de" />
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+
+  <xs:complexType name="LineType">
+    <xs:sequence>
+      <xs:element name="Quantity">
+        <xs:simpleType>
+          <xs:restriction base="xs:decimal">
+            <xs:totalDigits value="10" />
+            <xs:fractionDigits value="2" />
+          </xs:restriction>
+        </xs:simpleType>
+      </xs:element>
+    </xs:sequence>
+  </xs:complexType>
+
+  <xs:complexType name="FolderType">
+    <xs:sequence>
+      <xs:element name="Name" type="xs:string" />
+      <xs:element name="SubFolder" type="FolderType" minOccurs="0" maxOccurs="5" />
+    </xs:sequence>
+  </xs:complexType>
+</xs:schema>
