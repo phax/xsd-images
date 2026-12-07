@@ -79,14 +79,51 @@ ebInterface 6.1:
 java -jar xsd-images.jar ebinterface-6.1.xsd -e Invoice -e Invoice/Details/ItemList/ListLineItem -o images
 ```
 
-UBL 2.4 imports the CCTS module and XML Digital Signature without `schemaLocation`, so these
-schemas must be passed as additional documents:
+UBL 2.4 from [ph-ubl](https://github.com/phax/ph-ubl): its XSD copies do not contain the CCTS
+module, XML Digital Signature and XAdES schemas (they are taken from the
+[ph-xsds](https://github.com/phax/ph-xsds) artefacts instead), and import them without
+`schemaLocation`. These schemas must therefore be passed as additional documents. The official
+OASIS distribution contains them and needs no extra documents:
 
 ```
 java -jar xsd-images.jar UBL-Invoice-2.4.xsd CCTS_CCT_SchemaModule.xsd xmldsig-core-schema.xsd \
   XAdES01903v132-201601.xsd XAdES01903v141-201601.xsd \
   -e Invoice/AccountingSupplierParty/Party/PostalAddress --variant collapsed,types
 ```
+
+## Example images
+
+Created from the ebInterface 6.1 schema (`ebinterface-6.1.xsd` of
+[ph-ebinterface](https://github.com/phax/ph-ebinterface)) with the default scale and background,
+stored in the [examples](examples) folder:
+
+```
+java -jar xsd-images.jar ebinterface-6.1.xsd -e Invoice --variant collapsed,attributes -o examples
+java -jar xsd-images.jar ebinterface-6.1.xsd -e Invoice/CurrencyExchangeInformation --variant full -o examples
+java -jar xsd-images.jar ebinterface-6.1.xsd -e Invoice/Details/ItemList/ListLineItem --variant types -o examples
+java -jar xsd-images.jar ebinterface-6.1.xsd -e Invoice/Details/ItemList/ListLineItem/ReductionAndSurchargeListLineItemDetails --variant expanded -o examples
+```
+
+`Invoice`, variant `collapsed`:
+
+![Invoice - collapsed](examples/Invoice-collapsed.png)
+
+`Invoice`, variant `attributes`:
+
+![Invoice - attributes](examples/Invoice-attributes.png)
+
+`Invoice/CurrencyExchangeInformation`, variant `full` (depth 3):
+
+![CurrencyExchangeInformation - full](examples/Invoice.CurrencyExchangeInformation-full.png)
+
+`Invoice/Details/ItemList/ListLineItem`, variant `types`:
+
+![ListLineItem - types](examples/Invoice.Details.ItemList.ListLineItem-types.png)
+
+`Invoice/Details/ItemList/ListLineItem/ReductionAndSurchargeListLineItemDetails`, variant `expanded`
+(depth 3) - a repeating choice whose third option extends a base type:
+
+![ReductionAndSurchargeListLineItemDetails - expanded](examples/Invoice.Details.ItemList.ListLineItem.ReductionAndSurchargeListLineItemDetails-expanded.png)
 
 ## Limitations
 
