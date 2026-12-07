@@ -90,23 +90,27 @@ public final class DiagramNode
     m_nMaxOccurs = nMaxOccurs;
   }
 
+  /** @return The node kind. Never <code>null</code>. */
   @NonNull
   public ENodeKind getKind ()
   {
     return m_eKind;
   }
 
+  /** @return The label: element name, type name of a frame, or empty. Never <code>null</code>. */
   @NonNull
   public String getLabel ()
   {
     return m_sLabel;
   }
 
+  /** @return The minimum occurrence. */
   public int getMinOccurs ()
   {
     return m_nMinOccurs;
   }
 
+  /** @return The maximum occurrence, {@link XsdConstants#UNBOUNDED} for unbounded. */
   public int getMaxOccurs ()
   {
     return m_nMaxOccurs;
@@ -136,6 +140,10 @@ public final class DiagramNode
     return m_nMinOccurs + ".." + (m_nMaxOccurs == XsdConstants.UNBOUNDED ? "∞" : Integer.toString (m_nMaxOccurs));
   }
 
+  /**
+   * @return A copy of the info lines shown below the box (type, facets, enumerations). Never
+   *        <code>null</code>.
+   */
   @NonNull
   @ReturnsMutableCopy
   public ICommonsList <String> getAllInfoLines ()
@@ -151,6 +159,13 @@ public final class DiagramNode
     return m_aInfoLines.isNotEmpty ();
   }
 
+  /**
+   * Add an info line shown below the box.
+   *
+   * @param sLine
+   *        The line to add. May not be <code>null</code>.
+   * @return this for chaining
+   */
   @NonNull
   public DiagramNode addInfoLine (@NonNull final String sLine)
   {
@@ -158,6 +173,7 @@ public final class DiagramNode
     return this;
   }
 
+  /** @return A copy of the child nodes in document order. Never <code>null</code>. */
   @NonNull
   @ReturnsMutableCopy
   public ICommonsList <DiagramNode> getAllChildren ()
@@ -165,11 +181,19 @@ public final class DiagramNode
     return m_aChildren.getClone ();
   }
 
+  /** @return <code>true</code> if the node has at least one child node. */
   public boolean hasChildren ()
   {
     return m_aChildren.isNotEmpty ();
   }
 
+  /**
+   * Add a child node.
+   *
+   * @param aChild
+   *        The child to add. May not be <code>null</code>.
+   * @return this for chaining
+   */
   @NonNull
   public DiagramNode addChild (@NonNull final DiagramNode aChild)
   {
@@ -178,6 +202,10 @@ public final class DiagramNode
     return this;
   }
 
+  /**
+   * @return A copy of the attribute rows of an {@link ENodeKind#ATTRIBUTES} node. Never
+   *        <code>null</code>.
+   */
   @NonNull
   @ReturnsMutableCopy
   public ICommonsList <AttributeRow> getAllAttributeRows ()
@@ -193,6 +221,13 @@ public final class DiagramNode
     return m_aAttributeRows.isNotEmpty ();
   }
 
+  /**
+   * Add attribute rows.
+   *
+   * @param aRows
+   *        The rows to add. May not be <code>null</code>.
+   * @return this for chaining
+   */
   @NonNull
   public DiagramNode addAttributeRows (@NonNull final List <AttributeRow> aRows)
   {
@@ -200,12 +235,20 @@ public final class DiagramNode
     return this;
   }
 
+  /** @return The compositor of a compositor node, or <code>null</code> for other nodes. */
   @Nullable
   public EXsdCompositor getCompositor ()
   {
     return m_eCompositor;
   }
 
+  /**
+   * Set the compositor of a compositor node.
+   *
+   * @param eCompositor
+   *        The compositor. May be <code>null</code>.
+   * @return this for chaining
+   */
   @NonNull
   public DiagramNode setCompositor (@Nullable final EXsdCompositor eCompositor)
   {
@@ -219,6 +262,13 @@ public final class DiagramNode
     return m_bReference;
   }
 
+  /**
+   * Mark the element as reference to a global element declaration.
+   *
+   * @param bReference
+   *        <code>true</code> for a reference.
+   * @return this for chaining
+   */
   @NonNull
   public DiagramNode setReference (final boolean bReference)
   {
@@ -232,6 +282,13 @@ public final class DiagramNode
     return m_bSimpleContent;
   }
 
+  /**
+   * Mark the element as having text content.
+   *
+   * @param bSimpleContent
+   *        <code>true</code> for simple or mixed content.
+   * @return this for chaining
+   */
   @NonNull
   public DiagramNode setSimpleContent (final boolean bSimpleContent)
   {
@@ -239,11 +296,19 @@ public final class DiagramNode
     return this;
   }
 
+  /** @return <code>true</code> if the element declaration is abstract. */
   public boolean isAbstract ()
   {
     return m_bAbstract;
   }
 
+  /**
+   * Mark the element declaration as abstract.
+   *
+   * @param bAbstract
+   *        <code>true</code> for an abstract element.
+   * @return this for chaining
+   */
   @NonNull
   public DiagramNode setAbstract (final boolean bAbstract)
   {
@@ -260,6 +325,13 @@ public final class DiagramNode
     return m_bExpandable;
   }
 
+  /**
+   * Mark the node as having content that can be expanded.
+   *
+   * @param bExpandable
+   *        <code>true</code> if the node has child elements or attributes.
+   * @return this for chaining
+   */
   @NonNull
   public DiagramNode setExpandable (final boolean bExpandable)
   {
@@ -273,6 +345,13 @@ public final class DiagramNode
     return m_bRecursive;
   }
 
+  /**
+   * Mark the element as not expanded because its type is recursive.
+   *
+   * @param bRecursive
+   *        <code>true</code> for a recursive element.
+   * @return this for chaining
+   */
   @NonNull
   public DiagramNode setRecursive (final boolean bRecursive)
   {

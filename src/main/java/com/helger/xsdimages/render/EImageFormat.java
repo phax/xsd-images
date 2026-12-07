@@ -42,6 +42,7 @@ public enum EImageFormat implements IHasID <String>
     m_sID = sID;
   }
 
+  /** @return The ID of the format as used on the command line. Never <code>null</code>. */
   @NonNull
   @Nonempty
   public String getID ()
@@ -59,6 +60,13 @@ public enum EImageFormat implements IHasID <String>
     return m_sID;
   }
 
+  /**
+   * Find the format with the given ID.
+   *
+   * @param sID
+   *        The ID to search. May be <code>null</code>.
+   * @return The matching format or <code>null</code> if none matches.
+   */
   @Nullable
   public static EImageFormat getFromIDOrNull (@Nullable final String sID)
   {

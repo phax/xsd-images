@@ -121,36 +121,48 @@ public final class DiagramStyle
     g.setRenderingHint (RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
   }
 
+  /** @return The background colour of the image. Never <code>null</code>. */
   @NonNull
   public Color getBackground ()
   {
     return m_aBackground;
   }
 
+  /**
+   * Get the font of element names.
+   *
+   * @param bAbstract
+   *        <code>true</code> for an abstract element, which is drawn in italics.
+   * @return The font. Never <code>null</code>.
+   */
   @NonNull
   Font getNameFont (final boolean bAbstract)
   {
     return bAbstract ? m_aAbstractNameFont : m_aNameFont;
   }
 
+  /** @return The plain text font. Never <code>null</code>. */
   @NonNull
   Font getPlainFont ()
   {
     return m_aPlainFont;
   }
 
+  /** @return The italic text font. Never <code>null</code>. */
   @NonNull
   Font getItalicFont ()
   {
     return m_aItalicFont;
   }
 
+  /** @return The small font of occurrence labels, info lines and attribute details. Never <code>null</code>. */
   @NonNull
   Font getSmallFont ()
   {
     return m_aSmallFont;
   }
 
+  /** @return The font of frame titles. Never <code>null</code>. */
   @NonNull
   Font getTitleFont ()
   {

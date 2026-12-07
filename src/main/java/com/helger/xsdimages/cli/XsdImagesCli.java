@@ -392,6 +392,12 @@ public final class XsdImagesCli implements Callable <Integer>
     return ret;
   }
 
+  /**
+   * Entry point of the command line tool. Exits the JVM with one of the <code>EXIT_*</code> codes.
+   *
+   * @param aArgs
+   *        The command line arguments.
+   */
   public static void main (final String [] aArgs)
   {
     // Rendering needs no display

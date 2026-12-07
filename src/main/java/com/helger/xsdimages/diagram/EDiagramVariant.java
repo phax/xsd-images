@@ -49,6 +49,7 @@ public enum EDiagramVariant implements IHasID <String>
     m_sID = sID;
   }
 
+  /** @return The ID of the variant as used on the command line. Never <code>null</code>. */
   @NonNull
   @Nonempty
   public String getID ()
@@ -77,6 +78,13 @@ public enum EDiagramVariant implements IHasID <String>
     };
   }
 
+  /**
+   * Find the variant with the given ID.
+   *
+   * @param sID
+   *        The ID to search. May be <code>null</code>.
+   * @return The matching variant or <code>null</code> if none matches.
+   */
   @Nullable
   public static EDiagramVariant getFromIDOrNull (@Nullable final String sID)
   {
