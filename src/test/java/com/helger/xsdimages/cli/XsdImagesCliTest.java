@@ -17,6 +17,7 @@
 package com.helger.xsdimages.cli;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
@@ -25,6 +26,7 @@ import java.io.File;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.io.StringWriter;
+import java.nio.file.Files;
 import java.util.Arrays;
 import javax.imageio.ImageIO;
 
@@ -35,6 +37,7 @@ import org.junit.rules.TemporaryFolder;
 
 import com.helger.xml.microdom.IMicroDocument;
 import com.helger.xml.microdom.serialize.MicroReader;
+import com.helger.xsdimages.ControlCharHelper;
 import com.helger.xsdimages.schema.TestSchemas;
 
 import picocli.CommandLine;
@@ -51,10 +54,23 @@ public final class XsdImagesCliTest
 
   private int _run (@NonNull final String... aArgs)
   {
+    return _run (new StringWriter (), aArgs);
+  }
+
+  private int _run (@NonNull final StringWriter aErr, @NonNull final String... aArgs)
+  {
     final CommandLine aCmd = XsdImagesCli.createCommandLine ();
     aCmd.setOut (new PrintWriter (new StringWriter ()));
-    aCmd.setErr (new PrintWriter (new StringWriter ()));
+    aCmd.setErr (new PrintWriter (aErr, true));
     return aCmd.execute (aArgs);
+  }
+
+  private static boolean _containsControlChar (@NonNull final String s)
+  {
+    for (final char c : s.toCharArray ())
+      if (c != '\n' && c != '\r' && c != '\t' && ControlCharHelper.isControlChar (c))
+        return true;
+    return false;
   }
 
   @Test
@@ -186,6 +202,60 @@ public final class XsdImagesCliTest
   }
 
   @Test
+  public void testMaxNodes () throws IOException
+  {
+    final File aDir = m_aTmp.newFolder ();
+    final StringWriter aErr = new StringWriter ();
+    // Order has far more than 5 nodes and is skipped in both formats; the exit code reports it
+    assertEquals (XsdImagesCli.EXIT_ERROR,
+                  _run (aErr,
+                        TestSchemas.MAIN_XSD.toString (),
+                        "-e",
+                        "Order",
+                        "--variant",
+                        "full",
+                        "--format",
+                        "png,svg",
+                        "--max-nodes",
+                        "5",
+                        "-o",
+                        aDir.getPath ()));
+    final String [] aNames = aDir.list ();
+    assertNotNull (aNames);
+    assertEquals (0, aNames.length);
+    assertTrue (aErr.toString (), aErr.toString ().contains ("more than 5 nodes"));
+    assertTrue (aErr.toString (), aErr.toString ().contains ("2 image(s) were too large"));
+  }
+
+  @Test
+  public void testControlChars () throws IOException
+  {
+    final File aDir = m_aTmp.newFolder ();
+    // Valid values with control characters: shown escaped in the diagram
+    assertEquals (XsdImagesCli.EXIT_OK,
+                  _run ("src/test/resources/xsd/controlchars.xsd",
+                        "-e",
+                        "Root",
+                        "--variant",
+                        "full",
+                        "--format",
+                        "svg",
+                        "-o",
+                        aDir.getPath ()));
+    final String sSvg = Files.readString (new File (aDir, "Root-full.svg").toPath ());
+    assertFalse (_containsControlChar (sSvg));
+    assertTrue (sSvg.contains ("default: \\u001b[31mred"));
+    assertTrue (sSvg.contains ("fixed: \\u001b]0;title\\u0007"));
+
+    // An error message that contains a value from the schema
+    final StringWriter aErr = new StringWriter ();
+    assertEquals (XsdImagesCli.EXIT_FAILURE,
+                  _run (aErr, "src/test/resources/xsd/controlchars-invalid.xsd", "-e", "Broken", "-o", aDir.getPath ()));
+    assertTrue (aErr.toString (), aErr.toString ().contains ("\\u001b[31mnot-a-number"));
+    assertFalse (_containsControlChar (aErr.toString ()));
+  }
+
+  @Test
   public void testErrors () throws IOException
   {
     final String sXsd = TestSchemas.MAIN_XSD.toString ();
@@ -196,6 +266,7 @@ public final class XsdImagesCliTest
     assertEquals (XsdImagesCli.EXIT_USAGE, _run (sXsd, "-e", "Order", "--format", "gif", "-o", sDir));
     assertEquals (XsdImagesCli.EXIT_USAGE, _run (sXsd, "-e", "Order", "--depth", "0", "-o", sDir));
     assertEquals (XsdImagesCli.EXIT_USAGE, _run (sXsd, "-e", "Order", "--max-pixels", "0", "-o", sDir));
+    assertEquals (XsdImagesCli.EXIT_USAGE, _run (sXsd, "-e", "Order", "--max-nodes", "0", "-o", sDir));
     assertEquals (XsdImagesCli.EXIT_USAGE, _run (sXsd, "-e", "Order", "--background", "blue", "-o", sDir));
     assertEquals (XsdImagesCli.EXIT_USAGE, _run (sXsd, "-e", "Order", "--xsd-version", "2.0", "-o", sDir));
     assertEquals (XsdImagesCli.EXIT_FAILURE, _run (sXsd, "-e", "Order/Unknown", "-o", sDir));

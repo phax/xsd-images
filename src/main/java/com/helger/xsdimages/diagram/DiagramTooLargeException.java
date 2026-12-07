@@ -14,14 +14,15 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.helger.xsdimages.render.png;
+package com.helger.xsdimages.diagram;
 
 import java.io.IOException;
 
 import org.jspecify.annotations.NonNull;
 
 /**
- * Thrown if a diagram is too large to be created as raster image. The SVG output has no such limit.
+ * Thrown if a diagram is too large: it has more nodes than the {@link DiagramBuilder} allows, or its
+ * raster image would have more pixels than the PNG output allows.
  *
  * @author Philip Helger
  */

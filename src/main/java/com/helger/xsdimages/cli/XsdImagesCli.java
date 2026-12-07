@@ -26,6 +26,7 @@ import java.util.List;
 import java.util.concurrent.Callable;
 
 import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 
 import com.helger.annotation.concurrent.NotThreadSafe;
 import com.helger.collection.commons.CommonsArrayList;
@@ -41,14 +42,15 @@ import com.helger.phoxtrot.xsd.XsdInvalidException;
 import com.helger.phoxtrot.xsd.XsdSchema;
 import com.helger.phoxtrot.xsd.XsdSchemaView;
 import com.helger.phoxtrot.xsd.XsdUnsupportedException;
+import com.helger.xsdimages.ControlCharHelper;
 import com.helger.xsdimages.XsdImagesVersion;
 import com.helger.xsdimages.diagram.DiagramBuilder;
 import com.helger.xsdimages.diagram.DiagramNode;
+import com.helger.xsdimages.diagram.DiagramTooLargeException;
 import com.helger.xsdimages.diagram.EDiagramVariant;
 import com.helger.xsdimages.render.DiagramRenderer;
 import com.helger.xsdimages.render.DiagramStyle;
 import com.helger.xsdimages.render.EImageFormat;
-import com.helger.xsdimages.render.png.DiagramTooLargeException;
 import com.helger.xsdimages.render.png.PngDiagramWriter;
 import com.helger.xsdimages.render.svg.SvgDiagramWriter;
 import com.helger.xsdimages.schema.FragmentLocator;
@@ -163,6 +165,13 @@ public final class XsdImagesCli implements Callable <Integer>
                          ".")
   float m_fScale = DEFAULT_SCALE;
 
+  @Option (names = "--max-nodes",
+           paramLabel = "N",
+           description = "Maximum number of nodes (boxes) of one diagram; larger diagrams are skipped with an error. Default: " +
+                         DiagramBuilder.DEFAULT_MAX_NODES +
+                         ".")
+  int m_nMaxNodes = DiagramBuilder.DEFAULT_MAX_NODES;
+
   @Option (names = "--max-pixels",
            paramLabel = "N",
            description = "Maximum number of pixels (width x height) of a PNG image; larger ones are skipped with an error. " +
@@ -181,9 +190,19 @@ public final class XsdImagesCli implements Callable <Integer>
   public XsdImagesCli ()
   {}
 
+  /**
+   * @return The message with control characters made visible: messages may contain values from the
+   *         schema, which must not reach the terminal as escape sequences.
+   */
+  @NonNull
+  private static String _safe (@Nullable final String sMessage)
+  {
+    return ControlCharHelper.getEscaped (String.valueOf (sMessage), true);
+  }
+
   private int _usage (@NonNull final String sMessage)
   {
-    m_aSpec.commandLine ().getErr ().println ("Error: " + sMessage);
+    m_aSpec.commandLine ().getErr ().println (_safe ("Error: " + sMessage));
     return EXIT_USAGE;
   }
 
@@ -233,6 +252,8 @@ public final class XsdImagesCli implements Callable <Integer>
       return Integer.valueOf (_usage ("The depth must be at least 1"));
     if (!(m_fScale > 0 && m_fScale <= 10))
       return Integer.valueOf (_usage ("The scale must be > 0 and <= 10"));
+    if (m_nMaxNodes < 1)
+      return Integer.valueOf (_usage ("The maximum number of nodes must be > 0"));
     if (m_nMaxPixels == 0 || m_nMaxPixels < -1)
       return Integer.valueOf (_usage ("The maximum number of pixels must be > 0"));
     final Color aBackground;
@@ -254,27 +275,30 @@ public final class XsdImagesCli implements Callable <Integer>
     {
       if (!aFile.isFile ())
       {
-        aErr.println ("Error: the XSD file '" + aFile + "' does not exist");
+        aErr.println (_safe ("Error: the XSD file '" + aFile + "' does not exist"));
         return Integer.valueOf (EXIT_ERROR);
       }
       aPaths.add (aFile.toPath ());
     }
+    // The secure settings are set explicitly instead of relying on the phoxtrot defaults: local files
+    // only, never the network, and no documentation (it is not shown anyway). External entities and
+    // the external DTD cannot be configured here - phoxtrot never loads them.
+    final XsdCompileOptions aCompileOptions = new XsdCompileOptions ().setFileAccess (XsdFileAccess.LOCAL_FILES)
+                                                                      .setKeepDocumentation (false);
     final XsdSchema aSchema;
     try
     {
-      aSchema = XsdSchema.compileFiles (aPaths,
-                                        eXsdVersion,
-                                        new XsdCompileOptions ().setFileAccess (XsdFileAccess.LOCAL_FILES));
+      aSchema = XsdSchema.compileFiles (aPaths, eXsdVersion, aCompileOptions);
     }
     catch (final XsdInvalidException | XsdUnsupportedException ex)
     {
-      aErr.println ("Error: failed to compile the schema: " + ex.getMessage ());
+      aErr.println (_safe ("Error: failed to compile the schema: " + ex.getMessage ()));
       return Integer.valueOf (EXIT_FAILURE);
     }
     final XsdSchemaView aView = aSchema.getView ();
     final ICommonsList <String> aUnresolved = aView.getAllUnresolved ();
     if (aUnresolved.isNotEmpty ())
-      aErr.println ("Warning: unresolved schema components: " + aUnresolved);
+      aErr.println (_safe ("Warning: unresolved schema components: " + aUnresolved));
 
     // Find the fragments
     final FragmentLocator aLocator = new FragmentLocator (aView);
@@ -292,7 +316,7 @@ public final class XsdImagesCli implements Callable <Integer>
     }
     catch (final IllegalArgumentException ex)
     {
-      aErr.println ("Error: " + ex.getMessage ());
+      aErr.println (_safe ("Error: " + ex.getMessage ()));
       return Integer.valueOf (EXIT_FAILURE);
     }
 
@@ -307,10 +331,20 @@ public final class XsdImagesCli implements Callable <Integer>
     for (final XsdFragment aFragment : aFragments)
       for (final EDiagramVariant eVariant : aVariants)
       {
-        final DiagramBuilder aBuilder = new DiagramBuilder (aLocator, eVariant.getOptions (m_nDepth));
-        final DiagramNode aRoot = aBuilder.build (aFragment);
         final String sBaseName = _getUniqueBaseName (aUsedNames,
                                                      aFragment.getFileNameBase () + "-" + eVariant.getID ());
+        final DiagramNode aRoot;
+        try
+        {
+          aRoot = new DiagramBuilder (aLocator, eVariant.getOptions (m_nDepth), m_nMaxNodes).build (aFragment);
+        }
+        catch (final DiagramTooLargeException ex)
+        {
+          // Skip all formats of this diagram, the others may well fit
+          aErr.println (_safe ("Error: skipped " + sBaseName + ": " + ex.getMessage ()));
+          nSkipped += aFormats.size ();
+          continue;
+        }
         for (final EImageFormat eFormat : aFormats)
         {
           final File aFile = new File (m_aOutputDir, sBaseName + "." + eFormat.getFileExtension ());
@@ -326,7 +360,7 @@ public final class XsdImagesCli implements Callable <Integer>
           catch (final DiagramTooLargeException ex)
           {
             // Skip this one image, the others may well fit
-            aErr.println ("Error: skipped " + aFile.getPath () + ": " + ex.getMessage ());
+            aErr.println (_safe ("Error: skipped " + aFile.getPath () + ": " + ex.getMessage ()));
             nSkipped++;
           }
         }
@@ -334,7 +368,7 @@ public final class XsdImagesCli implements Callable <Integer>
     aOut.flush ();
     if (nSkipped > 0)
     {
-      aErr.println ("Error: " + nSkipped + " image(s) were too large and were not written");
+      aErr.println (_safe ("Error: " + nSkipped + " image(s) were too large and were not written"));
       return Integer.valueOf (EXIT_ERROR);
     }
     return Integer.valueOf (EXIT_OK);
@@ -352,7 +386,7 @@ public final class XsdImagesCli implements Callable <Integer>
   {
     final CommandLine ret = new CommandLine (new XsdImagesCli ());
     ret.setExecutionExceptionHandler ( (ex, aCmd, aParseResult) -> {
-      aCmd.getErr ().println ("Error: " + ex.getMessage ());
+      aCmd.getErr ().println (_safe ("Error: " + ex.getMessage ()));
       return EXIT_ERROR;
     });
     return ret;

@@ -21,6 +21,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
@@ -42,13 +43,15 @@ public final class DiagramBuilderTest
   private static final FragmentLocator LOCATOR = new FragmentLocator (TestSchemas.compileMain ());
 
   @NonNull
-  private static DiagramNode _build (@NonNull final String sPath, @NonNull final DiagramOptions aOptions)
+  private static DiagramNode _build (@NonNull final String sPath,
+                                     @NonNull final DiagramOptions aOptions) throws DiagramTooLargeException
   {
     return new DiagramBuilder (LOCATOR, aOptions).build (LOCATOR.locate (sPath));
   }
 
   @NonNull
-  private static DiagramNode _buildType (@NonNull final String sPath, @NonNull final DiagramOptions aOptions)
+  private static DiagramNode _buildType (@NonNull final String sPath,
+                                         @NonNull final DiagramOptions aOptions) throws DiagramTooLargeException
   {
     return new DiagramBuilder (LOCATOR, aOptions).build (LOCATOR.locateType (sPath));
   }
@@ -80,7 +83,7 @@ public final class DiagramBuilderTest
   }
 
   @Test
-  public void testCollapsed ()
+  public void testCollapsed () throws DiagramTooLargeException
   {
     final DiagramNode aRoot = _build ("Order", EDiagramVariant.COLLAPSED.getOptions (3));
     assertEquals (ENodeKind.ELEMENT, aRoot.getKind ());
@@ -135,7 +138,7 @@ public final class DiagramBuilderTest
   }
 
   @Test
-  public void testExpanded ()
+  public void testExpanded () throws DiagramTooLargeException
   {
     final DiagramNode aRoot = _build ("Order", EDiagramVariant.EXPANDED.getOptions (2));
     final DiagramNode aFlags = _find (aRoot, ENodeKind.ELEMENT, "Flags");
@@ -150,7 +153,7 @@ public final class DiagramBuilderTest
   }
 
   @Test
-  public void testRecursion ()
+  public void testRecursion () throws DiagramTooLargeException
   {
     final DiagramNode aRoot = _build ("Folder", EDiagramVariant.EXPANDED.getOptions (50));
     final DiagramNode aSub = _find (aRoot, ENodeKind.ELEMENT, "SubFolder");
@@ -160,7 +163,7 @@ public final class DiagramBuilderTest
   }
 
   @Test
-  public void testTypeRoot ()
+  public void testTypeRoot () throws DiagramTooLargeException
   {
     final DiagramNode aRoot = _buildType ("OrderType", EDiagramVariant.COLLAPSED.getOptions (3));
     assertEquals (ENodeKind.TYPE_FRAME, aRoot.getKind ());
@@ -184,7 +187,7 @@ public final class DiagramBuilderTest
   }
 
   @Test
-  public void testContentKinds ()
+  public void testContentKinds () throws DiagramTooLargeException
   {
     final DiagramNode aRoot = _build ("Misc", EDiagramVariant.COLLAPSED.getOptions (3));
 
@@ -216,7 +219,7 @@ public final class DiagramBuilderTest
   }
 
   @Test
-  public void testElementValueConstraints ()
+  public void testElementValueConstraints () throws DiagramTooLargeException
   {
     final DiagramNode aRoot = _build ("Misc", EDiagramVariant.TYPES.getOptions (3));
     assertEquals ("[type: xs:string, default: none, nillable]",
@@ -225,7 +228,7 @@ public final class DiagramBuilderTest
   }
 
   @Test
-  public void testAttributes ()
+  public void testAttributes () throws DiagramTooLargeException
   {
     final DiagramNode aRoot = _build ("Order", EDiagramVariant.ATTRIBUTES.getOptions (3));
     final DiagramNode aAttrs = _find (aRoot, ENodeKind.ATTRIBUTES, "attributes");
@@ -242,7 +245,7 @@ public final class DiagramBuilderTest
   }
 
   @Test
-  public void testTypeInfo ()
+  public void testTypeInfo () throws DiagramTooLargeException
   {
     final DiagramNode aRoot = _build ("Order", EDiagramVariant.TYPES.getOptions (3));
     assertEquals ("[type: CodeType, base: xs:token, enum: A | B | C]",
@@ -253,5 +256,36 @@ public final class DiagramBuilderTest
     final DiagramNode aQuantity = _build ("Order/Line/Quantity", EDiagramVariant.TYPES.getOptions (3));
     assertEquals ("[type: (anonymous), base: xs:decimal, totalDigits 10, fractionDigits 2]",
                   aQuantity.getAllInfoLines ().toString ());
+  }
+
+  private static int _countRecursive (@NonNull final DiagramNode aNode)
+  {
+    int ret = 1;
+    for (final DiagramNode aChild : aNode.getAllChildren ())
+      ret += _countRecursive (aChild);
+    return ret;
+  }
+
+  @Test
+  public void testMaxNodes () throws DiagramTooLargeException
+  {
+    final DiagramOptions aOptions = EDiagramVariant.FULL.getOptions (3);
+    final int nNodes = _countRecursive (_build ("Order", aOptions));
+    assertTrue (nNodes > 10);
+    assertTrue (nNodes < DiagramBuilder.DEFAULT_MAX_NODES);
+
+    // Exactly at the limit is fine, and the count starts again for every diagram
+    final DiagramBuilder aBuilder = new DiagramBuilder (LOCATOR, aOptions, nNodes);
+    assertEquals (nNodes, _countRecursive (aBuilder.build (LOCATOR.locate ("Order"))));
+    assertEquals (nNodes, _countRecursive (aBuilder.build (LOCATOR.locate ("Order"))));
+    try
+    {
+      new DiagramBuilder (LOCATOR, aOptions, nNodes - 1).build (LOCATOR.locate ("Order"));
+      fail ("Diagram should be too large");
+    }
+    catch (final DiagramTooLargeException ex)
+    {
+      assertTrue (ex.getMessage ().contains ("" + (nNodes - 1)));
+    }
   }
 }

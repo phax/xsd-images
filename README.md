@@ -68,6 +68,7 @@ java -jar xsd-images-<version>-shaded.jar [options] XSD...
 | `-d`, `--depth N` | Element levels expanded by `expanded` and `full`. Default: 3 |
 | `-o`, `--output-dir DIR` | Output directory, created if missing. Default: current directory |
 | `-s`, `--scale FACTOR` | Scale factor of PNG images (0 &lt; FACTOR &le; 10); SVG images have their natural size. Default: 2 |
+| `--max-nodes N` | Maximum number of nodes (boxes) of one diagram. Larger diagrams are skipped with an error, the other diagrams are written. Default: 100000 (a UBL invoice expanded four levels deep has about 10000) |
 | `--max-pixels N` | Maximum number of pixels (width &times; height) of a PNG image. Larger images are skipped with an error, the other images are written. Default: as many as fit into half of the maximum Java heap |
 | `--background RRGGBB` | Background colour. Default: `E6F0FA` (light blue); e.g. `E8F5E9` for light green |
 | `--xsd-version 1.0\|1.1` | XSD version used to compile the schema. Default: 1.0 |
@@ -85,7 +86,7 @@ viewer (Arial, Helvetica or another sans serif font), so every text carries the 
 laying out the diagram (`textLength`) and always fits its box.
 
 Exit codes: 0 success, 1 invalid schema or element path not found, 2 invalid command line,
-3 technical error (e.g. a missing file, or a PNG image that was too large and was skipped).
+3 technical error (e.g. a missing file, or a diagram or PNG image that was too large and was skipped).
 
 Very large diagrams (e.g. UBL documents expanded several levels deep) are better created as SVG: a
 PNG image of hundreds of thousands of pixels in height is not only too large for the Java heap but
@@ -177,6 +178,29 @@ The complex type `AddressType` (`-t AddressType`), variant `full` (depth 3):
 
 ![AddressType - full](examples/type.AddressType-full.png)
 
+## Security
+
+xsd-images is meant for schemas you trust, like any other tool that compiles them. For schemas from
+others, note:
+
+* **What is read:** the given schema documents and every local file their `xs:import`, `xs:include`,
+  `xs:redefine` or `xs:override` point to, wherever it is (absolute paths and `..` included). The
+  network is never used, external entities and external DTDs are never loaded, and no file content
+  other than schema components is shown. To process a schema you do not trust, use the Docker image:
+  it only sees the mounted folder.
+* **Resources:** a small schema can describe a diagram that grows exponentially with the depth. Such
+  diagrams are stopped by `--max-nodes`, oversized PNG images by `--max-pixels`; the affected images
+  are skipped and the exit code is 3.
+* **Output:** SVG images contain only shapes and text - no scripts, links or external references.
+  Control characters in schema values (possible in XML 1.1 schemas) are shown as `\u001b` in the
+  images and in error messages, so they cannot act as terminal escape sequences.
+* **Docker image:** it runs as root unless `--user "$(id -u):$(id -g)"` is given, so files created on
+  the mounted folder belong to root otherwise. The image build downloads the release JAR and the
+  training schemas from GitHub over HTTPS without a checksum, so it trusts the GitHub release of the
+  version being built.
+* **Build:** the GitHub workflows use actions pinned by version tag, not by commit SHA, like the other
+  projects of this family.
+
 ## Limitations
 
 * Element names are shown with their local name only.
@@ -193,6 +217,8 @@ v1.0.0 - work in progress
 * Added the Docker image `phelger/xsd-images` (`docker/Dockerfile`, `docker/build-all.sh`)
 * Diagrams can start at a named complex type (`--type`, `--all-types`), for schemas that do not declare a global element for everything
 * PNG images that would be too large are skipped with an error instead of running out of memory (`--max-pixels`)
+* Diagrams with too many nodes are skipped with an error (`--max-nodes`), so that a small schema with an exponentially growing diagram cannot exhaust the memory
+* Control characters in schema values are shown escaped in images and error messages
 
 ---
 

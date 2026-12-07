@@ -38,6 +38,7 @@ import com.helger.phoxtrot.xsd.XsdName;
 import com.helger.phoxtrot.xsd.XsdParticleView;
 import com.helger.phoxtrot.xsd.XsdSimpleTypeView;
 import com.helger.phoxtrot.xsd.XsdWildcardView;
+import com.helger.xsdimages.ControlCharHelper;
 import com.helger.xsdimages.schema.FragmentLocator;
 import com.helger.xsdimages.schema.XsdFragment;
 
@@ -55,14 +56,21 @@ public final class DiagramBuilder
   private static final int MAX_INFO_LINE_LENGTH = 80;
   /** The maximum number of enumeration values listed before abbreviating. */
   private static final int MAX_ENUM_VALUES = 6;
+  /**
+   * The default maximum number of nodes of one diagram: about ten times the nodes of a UBL invoice
+   * expanded four element levels deep. Protects against schemas whose diagrams grow exponentially.
+   */
+  public static final int DEFAULT_MAX_NODES = 100_000;
 
   private final FragmentLocator m_aLocator;
   private final DiagramOptions m_aOptions;
+  private final int m_nMaxNodes;
+  private int m_nNodes;
   // The complex types expanded on the current path, compared by identity (the schema view caches them)
   private final ICommonsList <XsdComplexTypeView> m_aTypePath = new CommonsArrayList <> ();
 
   /**
-   * Constructor.
+   * Constructor with at most {@link #DEFAULT_MAX_NODES} nodes per diagram.
    *
    * @param aLocator
    *        The locator of the schema view the fragments come from. May not be <code>null</code>.
@@ -71,10 +79,29 @@ public final class DiagramBuilder
    */
   public DiagramBuilder (@NonNull final FragmentLocator aLocator, @NonNull final DiagramOptions aOptions)
   {
+    this (aLocator, aOptions, DEFAULT_MAX_NODES);
+  }
+
+  /**
+   * Constructor.
+   *
+   * @param aLocator
+   *        The locator of the schema view the fragments come from. May not be <code>null</code>.
+   * @param aOptions
+   *        What to show. May not be <code>null</code>.
+   * @param nMaxNodes
+   *        The maximum number of nodes of one diagram. Must be &gt; 0.
+   */
+  public DiagramBuilder (@NonNull final FragmentLocator aLocator,
+                         @NonNull final DiagramOptions aOptions,
+                         final int nMaxNodes)
+  {
     ValueEnforcer.notNull (aLocator, "Locator");
     ValueEnforcer.notNull (aOptions, "Options");
+    ValueEnforcer.isGT0 (nMaxNodes, "MaxNodes");
     m_aLocator = aLocator;
     m_aOptions = aOptions;
+    m_nMaxNodes = nMaxNodes;
   }
 
   @Nullable
@@ -94,12 +121,36 @@ public final class DiagramBuilder
     return ret != null ? ret : "(anonymous)";
   }
 
+  /**
+   * @return The line with control characters from the schema made visible, shortened to
+   *         {@link #MAX_INFO_LINE_LENGTH} characters.
+   */
   @NonNull
-  private static String _shorten (@NonNull final String sLine)
+  private static String _getDisplayLine (@NonNull final String sLine)
   {
-    if (sLine.length () <= MAX_INFO_LINE_LENGTH)
-      return sLine;
-    return sLine.substring (0, MAX_INFO_LINE_LENGTH - 1) + "…";
+    final String sSafe = ControlCharHelper.getEscaped (sLine, false);
+    if (sSafe.length () <= MAX_INFO_LINE_LENGTH)
+      return sSafe;
+    return sSafe.substring (0, MAX_INFO_LINE_LENGTH - 1) + "…";
+  }
+
+  /**
+   * Create a node, counting it against the maximum number of nodes.
+   *
+   * @return The new node. Never <code>null</code>.
+   * @throws DiagramTooLargeException
+   *         if the diagram would get more nodes than allowed
+   */
+  @NonNull
+  private DiagramNode _createNode (@NonNull final ENodeKind eKind,
+                                   @NonNull final String sLabel,
+                                   final int nMinOccurs,
+                                   final int nMaxOccurs) throws DiagramTooLargeException
+  {
+    m_nNodes++;
+    if (m_nNodes > m_nMaxNodes)
+      throw new DiagramTooLargeException ("The diagram would have more than " + m_nMaxNodes + " nodes - use a lower depth");
+    return new DiagramNode (eKind, sLabel, nMinOccurs, nMaxOccurs);
   }
 
   private static void _addFacetLines (@NonNull final XsdSimpleTypeView aType, @NonNull final DiagramNode aNode)
@@ -108,12 +159,12 @@ public final class DiagramBuilder
     {
       final XsdSimpleTypeView aItem = aType.getItemType ();
       if (aItem != null)
-        aNode.addInfoLine (_shorten ("list of: " + _getTypeDisplayName (aItem)));
+        aNode.addInfoLine (_getDisplayLine ("list of: " + _getTypeDisplayName (aItem)));
     }
     else
       if (aType.getVariety () == EXsdVariety.UNION)
       {
-        aNode.addInfoLine (_shorten ("union of: " +
+        aNode.addInfoLine (_getDisplayLine ("union of: " +
                                      String.join (" | ", aType.getMemberTypes ().getAllMapped (DiagramBuilder::_getTypeDisplayName))));
       }
 
@@ -138,10 +189,10 @@ public final class DiagramBuilder
     if (aFacets.fractionDigits () != null)
       aParts.add ("fractionDigits " + aFacets.fractionDigits ());
     if (aParts.isNotEmpty ())
-      aNode.addInfoLine (_shorten (String.join (", ", aParts)));
+      aNode.addInfoLine (_getDisplayLine (String.join (", ", aParts)));
 
     for (final ICommonsList <String> aPatternGroup : aFacets.patterns ())
-      aNode.addInfoLine (_shorten ("pattern: " + String.join (" | ", aPatternGroup)));
+      aNode.addInfoLine (_getDisplayLine ("pattern: " + String.join (" | ", aPatternGroup)));
 
     final ICommonsList <String> aEnum = aType.getEnumeration ();
     if (aEnum.isNotEmpty ())
@@ -151,7 +202,7 @@ public final class DiagramBuilder
       aSB.append (String.join (" | ", aEnum.subList (0, nShown)));
       if (aEnum.size () > nShown)
         aSB.append (" | … (").append (aEnum.size ()).append (" values)");
-      aNode.addInfoLine (_shorten (aSB.toString ()));
+      aNode.addInfoLine (_getDisplayLine (aSB.toString ()));
     }
   }
 
@@ -179,9 +230,9 @@ public final class DiagramBuilder
       }
     }
     if (aElement.getDefault () != null)
-      aNode.addInfoLine (_shorten ("default: " + aElement.getDefault ()));
+      aNode.addInfoLine (_getDisplayLine ("default: " + aElement.getDefault ()));
     if (aElement.getFixed () != null)
-      aNode.addInfoLine (_shorten ("fixed: " + aElement.getFixed ()));
+      aNode.addInfoLine (_getDisplayLine ("fixed: " + aElement.getFixed ()));
     if (aElement.isNillable ())
       aNode.addInfoLine ("nillable");
   }
@@ -189,8 +240,9 @@ public final class DiagramBuilder
   @NonNull
   private DiagramNode _buildAttributes (@NonNull final XsdComplexTypeView aType,
                                         @NonNull final ICommonsList <XsdAttributeUseView> aUses)
+                                                                                                 throws DiagramTooLargeException
   {
-    final DiagramNode ret = new DiagramNode (ENodeKind.ATTRIBUTES, "attributes", 1, 1);
+    final DiagramNode ret = _createNode (ENodeKind.ATTRIBUTES, "attributes", 1, 1);
     if (!m_aOptions.showAttributes ())
     {
       ret.setExpandable (true);
@@ -208,7 +260,7 @@ public final class DiagramBuilder
       aRows.add (new DiagramNode.AttributeRow (aUse.name ().local (),
                                                aUse.type () == null ? null : _getTypeDisplayName (aUse.type ()),
                                                aUse.use () == EXsdUse.REQUIRED,
-                                               sConstraint == null ? null : _shorten (sConstraint)));
+                                               sConstraint == null ? null : _getDisplayLine (sConstraint)));
     }
     if (aType.getAttributeWildcard () != null)
       aRows.add (new DiagramNode.AttributeRow ("any attribute", null, false, null));
@@ -217,7 +269,9 @@ public final class DiagramBuilder
   }
 
   @NonNull
-  private DiagramNode _buildWildcard (@NonNull final XsdWildcardView aWildcard, final int nMin, final int nMax)
+  private DiagramNode _buildWildcard (@NonNull final XsdWildcardView aWildcard,
+                                      final int nMin,
+                                      final int nMax) throws DiagramTooLargeException
   {
     final String sNamespaces = switch (aWildcard.mode ())
     {
@@ -225,14 +279,18 @@ public final class DiagramBuilder
       case "not" -> aWildcard.namespaces ().isEmpty () ? "##other" : "not " + String.join (" ", aWildcard.namespaces ());
       default -> String.join (" ", aWildcard.namespaces ().getAllMapped (x -> x.isEmpty () ? "##local" : x));
     };
-    final DiagramNode ret = new DiagramNode (ENodeKind.WILDCARD, "any " + sNamespaces, nMin, nMax);
+    final DiagramNode ret = _createNode (ENodeKind.WILDCARD,
+                                         "any " + ControlCharHelper.getEscaped (sNamespaces, false),
+                                         nMin,
+                                         nMax);
     if (m_aOptions.showTypeInfo ())
       ret.addInfoLine ("processContents: " + aWildcard.processContents ());
     return ret;
   }
 
   @NonNull
-  private DiagramNode _buildParticle (@NonNull final XsdParticleView aParticle, final int nDepthLeft)
+  private DiagramNode _buildParticle (@NonNull final XsdParticleView aParticle,
+                                      final int nDepthLeft) throws DiagramTooLargeException
   {
     return switch (aParticle.term ())
     {
@@ -243,7 +301,7 @@ public final class DiagramBuilder
                                                            nDepthLeft - 1);
       case final XsdModelGroupView aGroup ->
       {
-        final DiagramNode aNode = new DiagramNode (ENodeKind.COMPOSITOR,
+        final DiagramNode aNode = _createNode (ENodeKind.COMPOSITOR,
                                                    aGroup.compositor ().getID (),
                                                    aParticle.minOccurs (),
                                                    aParticle.maxOccurs ());
@@ -260,10 +318,10 @@ public final class DiagramBuilder
   private DiagramNode _buildFrame (@NonNull final XsdComplexTypeView aType,
                                    @Nullable final XsdParticleView aContent,
                                    @NonNull final ICommonsList <XsdAttributeUseView> aUses,
-                                   final int nDepthLeft)
+                                   final int nDepthLeft) throws DiagramTooLargeException
   {
     final String sTypeName = getDisplayName (aType.getName ());
-    final DiagramNode ret = new DiagramNode (ENodeKind.TYPE_FRAME, sTypeName == null ? "" : sTypeName, 1, 1);
+    final DiagramNode ret = _createNode (ENodeKind.TYPE_FRAME, sTypeName == null ? "" : sTypeName, 1, 1);
     if (m_aOptions.showTypeInfo () && !aType.getDerivation ().isEmpty ())
     {
       final IXsdTypeDefinitionView aBase = aType.getBase ();
@@ -282,7 +340,7 @@ public final class DiagramBuilder
         if (aContentNode.getKind () != ENodeKind.COMPOSITOR)
         {
           // A single element or wildcard: show it inside a sequence like any other content
-          final DiagramNode aSeq = new DiagramNode (ENodeKind.COMPOSITOR, EXsdCompositor.SEQUENCE.getID (), 1, 1);
+          final DiagramNode aSeq = _createNode (ENodeKind.COMPOSITOR, EXsdCompositor.SEQUENCE.getID (), 1, 1);
           aSeq.setCompositor (EXsdCompositor.SEQUENCE);
           aSeq.addChild (aContentNode);
           aContentNode = aSeq;
@@ -326,9 +384,9 @@ public final class DiagramBuilder
                                      final int nMin,
                                      final int nMax,
                                      final boolean bReference,
-                                     final int nDepthLeft)
+                                     final int nDepthLeft) throws DiagramTooLargeException
   {
-    final DiagramNode ret = new DiagramNode (ENodeKind.ELEMENT, aElement.getName ().local (), nMin, nMax);
+    final DiagramNode ret = _createNode (ENodeKind.ELEMENT, aElement.getName ().local (), nMin, nMax);
     ret.setReference (bReference);
     ret.setAbstract (aElement.isAbstract ());
     if (m_aOptions.showTypeInfo ())
@@ -365,12 +423,15 @@ public final class DiagramBuilder
    *        <code>null</code>.
    * @return The root node: an {@link ENodeKind#ELEMENT}, or an {@link ENodeKind#TYPE_FRAME} for a
    *         type fragment. Never <code>null</code>.
+   * @throws DiagramTooLargeException
+   *         if the diagram would have more nodes than allowed
    */
   @NonNull
-  public DiagramNode build (@NonNull final XsdFragment aFragment)
+  public DiagramNode build (@NonNull final XsdFragment aFragment) throws DiagramTooLargeException
   {
     ValueEnforcer.notNull (aFragment, "Fragment");
     m_aTypePath.clear ();
+    m_nNodes = 0;
     final XsdComplexTypeView aType = aFragment.type ();
     if (aType != null)
     {

@@ -15,7 +15,7 @@ documentation, the diagram notation and the "News and noteworthy" section are in
   `XsdComplexTypeView`; both rely on the view caching its element and type views.
 - Packages below `com.helger.xsdimages` (dependencies only point downwards in this list, never back up):
   - `cli`: `XsdImagesCli` (picocli), the only place that knows all other packages; the root package only has
-    `XsdImagesVersion`.
+    `XsdImagesVersion` and `ControlCharHelper`.
   - `render.png` / `render.svg`: one sub package per image format, each with its `IDiagramCanvas` implementation
     (`Graphics2DCanvas`, `SvgCanvas`) and a writer (`PngDiagramWriter`, `SvgDiagramWriter`). A new format is a new sub
     package plus an `EImageFormat` constant and a `case` in the CLI.
@@ -42,6 +42,12 @@ documentation, the diagram notation and the "News and noteworthy" section are in
 - Exit codes: `XsdImagesCli.EXIT_*` (0/1/2/3), documented in README. A PNG over the pixel limit
   (`PngDiagramWriter`, default half the heap, `--max-pixels`) throws `DiagramTooLargeException` before the image is
   allocated; the CLI skips that file, writes the rest and exits with 3.
+- Security (README "Security"): phoxtrot never loads external entities, external DTDs or network resources; the CLI
+  sets `XsdFileAccess.LOCAL_FILES` and `setKeepDocumentation (false)` explicitly (the entity settings are not
+  configurable in phoxtrot 0.6.0). `DiagramBuilder` counts nodes (`DEFAULT_MAX_NODES`, `--max-nodes`) and throws
+  `DiagramTooLargeException`, like the PNG pixel limit; the CLI skips such diagrams and exits with 3. Text from schema
+  values goes through `ControlCharHelper.getEscaped` (builder: `_getDisplayLine`, wildcard label; CLI: `_safe` for every
+  error message). Keep that for any new schema derived text. `controlchars*.xsd` (XML 1.1) test it.
 - Release: Maven Central via the parent POM like the other `com.helger` projects (repository `phax/xsd-images`), CI in
   `.github/workflows` (copied from phoxtrot). The shaded JAR is attached to the GitHub release by hand - the Docker
   image needs it. Only the CLI is public interface (README says so); the Java classes are not a stable API.

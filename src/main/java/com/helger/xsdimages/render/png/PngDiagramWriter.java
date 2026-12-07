@@ -28,6 +28,7 @@ import org.jspecify.annotations.NonNull;
 import com.helger.annotation.concurrent.Immutable;
 import com.helger.base.enforce.ValueEnforcer;
 import com.helger.xsdimages.diagram.DiagramNode;
+import com.helger.xsdimages.diagram.DiagramTooLargeException;
 import com.helger.xsdimages.render.DiagramGeometry;
 import com.helger.xsdimages.render.DiagramRenderer;
 import com.helger.xsdimages.render.DiagramStyle;
