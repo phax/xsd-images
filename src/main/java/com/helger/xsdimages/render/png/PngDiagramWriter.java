@@ -40,18 +40,46 @@ import com.helger.xsdimages.render.DiagramStyle;
 @Immutable
 public final class PngDiagramWriter
 {
+  /** The bytes per pixel of the image in memory (RGB packed into an int). */
+  private static final int BYTES_PER_PIXEL = 4;
+
   private final DiagramRenderer m_aRenderer;
+  private final long m_nMaxPixels;
 
   /**
-   * Constructor.
+   * Constructor with the maximum image size from {@link #getDefaultMaxPixels()}.
    *
    * @param aRenderer
    *        The renderer to lay out and draw with. May not be <code>null</code>.
    */
   public PngDiagramWriter (@NonNull final DiagramRenderer aRenderer)
   {
+    this (aRenderer, getDefaultMaxPixels ());
+  }
+
+  /**
+   * Constructor.
+   *
+   * @param aRenderer
+   *        The renderer to lay out and draw with. May not be <code>null</code>.
+   * @param nMaxPixels
+   *        The maximum number of pixels of an image (width &times; height). Must be &gt; 0.
+   */
+  public PngDiagramWriter (@NonNull final DiagramRenderer aRenderer, final long nMaxPixels)
+  {
     ValueEnforcer.notNull (aRenderer, "Renderer");
+    ValueEnforcer.isGT0 (nMaxPixels, "MaxPixels");
     m_aRenderer = aRenderer;
+    m_nMaxPixels = nMaxPixels;
+  }
+
+  /**
+   * @return The default maximum number of pixels of an image: the image may take at most half of
+   *         the maximum heap, and its pixels must fit into one Java array.
+   */
+  public static long getDefaultMaxPixels ()
+  {
+    return Math.min (Runtime.getRuntime ().maxMemory () / 2 / BYTES_PER_PIXEL, Integer.MAX_VALUE - 8);
   }
 
   /**
@@ -62,16 +90,27 @@ public final class PngDiagramWriter
    * @param fScale
    *        The scale factor, e.g. 2 for high resolution images. Must be &gt; 0.
    * @return The image. Never <code>null</code>.
+   * @throws DiagramTooLargeException
+   *         if the image would have more than the maximum number of pixels
    */
   @NonNull
-  public BufferedImage render (@NonNull final DiagramNode aRoot, final float fScale)
+  public BufferedImage render (@NonNull final DiagramNode aRoot, final float fScale) throws DiagramTooLargeException
   {
     ValueEnforcer.notNull (aRoot, "Root");
     ValueEnforcer.isTrue (fScale > 0, "Scale must be positive");
     final DiagramGeometry aGeo = m_aRenderer.layout (aRoot);
-    final BufferedImage ret = new BufferedImage ((int) Math.ceil (aGeo.getImageWidth () * fScale),
-                                                 (int) Math.ceil (aGeo.getImageHeight () * fScale),
-                                                 BufferedImage.TYPE_INT_RGB);
+    final long nWidth = (long) Math.ceil (aGeo.getImageWidth () * fScale);
+    final long nHeight = (long) Math.ceil (aGeo.getImageHeight () * fScale);
+    // Checked before allocating, so that a huge diagram fails cleanly instead of running out of memory
+    if (nWidth * nHeight > m_nMaxPixels)
+      throw new DiagramTooLargeException ("The image would be " +
+                                          nWidth +
+                                          " x " +
+                                          nHeight +
+                                          " pixels, more than the maximum of " +
+                                          m_nMaxPixels +
+                                          " pixels - use SVG, a lower depth or a lower scale");
+    final BufferedImage ret = new BufferedImage ((int) nWidth, (int) nHeight, BufferedImage.TYPE_INT_RGB);
     final Graphics2D g = ret.createGraphics ();
     try
     {
@@ -98,6 +137,8 @@ public final class PngDiagramWriter
    *        The scale factor. Must be &gt; 0.
    * @param aFile
    *        The PNG file to write. May not be <code>null</code>.
+   * @throws DiagramTooLargeException
+   *         if the image would have more than the maximum number of pixels; nothing is written
    * @throws IOException
    *         if writing fails
    */

@@ -28,6 +28,9 @@
   <xs:element name="Order" type="OrderType" />
   <xs:element name="Note" type="xs:string" />
   <xs:element name="Folder" type="FolderType" />
+  <xs:element name="Misc" type="MiscType" />
+  <xs:element name="AbstractItem" type="xs:string" abstract="true" />
+  <xs:element name="ConcreteItem" type="xs:string" substitutionGroup="AbstractItem" />
 
   <xs:simpleType name="CodeType">
     <xs:restriction base="xs:token">
@@ -86,6 +89,32 @@
     <xs:sequence>
       <xs:element name="Name" type="xs:string" />
       <xs:element name="SubFolder" type="FolderType" minOccurs="0" maxOccurs="5" />
+    </xs:sequence>
+  </xs:complexType>
+
+  <!-- Simple content with an attribute -->
+  <xs:complexType name="AmountType">
+    <xs:simpleContent>
+      <xs:extension base="xs:decimal">
+        <xs:attribute name="currency" type="xs:string" use="required" />
+      </xs:extension>
+    </xs:simpleContent>
+  </xs:complexType>
+
+  <!-- Mixed content -->
+  <xs:complexType name="TextType" mixed="true">
+    <xs:sequence>
+      <xs:element name="Bold" type="xs:string" minOccurs="0" maxOccurs="unbounded" />
+    </xs:sequence>
+  </xs:complexType>
+
+  <xs:complexType name="MiscType">
+    <xs:sequence>
+      <xs:element ref="AbstractItem" />
+      <xs:element name="Amount" type="AmountType" />
+      <xs:element name="Text" type="TextType" />
+      <xs:element name="Remark" type="xs:string" nillable="true" default="none" />
+      <xs:element name="Kind" type="xs:string" fixed="misc" />
     </xs:sequence>
   </xs:complexType>
 </xs:schema>

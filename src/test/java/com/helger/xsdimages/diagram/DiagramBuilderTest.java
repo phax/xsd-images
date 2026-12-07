@@ -47,6 +47,12 @@ public final class DiagramBuilderTest
     return new DiagramBuilder (LOCATOR, aOptions).build (LOCATOR.locate (sPath));
   }
 
+  @NonNull
+  private static DiagramNode _buildType (@NonNull final String sPath, @NonNull final DiagramOptions aOptions)
+  {
+    return new DiagramBuilder (LOCATOR, aOptions).build (LOCATOR.locateType (sPath));
+  }
+
   @Nullable
   private static DiagramNode _findRecursive (@NonNull final DiagramNode aNode,
                                              @NonNull final ENodeKind eKind,
@@ -151,6 +157,71 @@ public final class DiagramBuilderTest
     assertTrue (aSub.isRecursive ());
     assertFalse (aSub.hasChildren ());
     assertEquals ("0..5", aSub.getOccurrenceLabel ());
+  }
+
+  @Test
+  public void testTypeRoot ()
+  {
+    final DiagramNode aRoot = _buildType ("OrderType", EDiagramVariant.COLLAPSED.getOptions (3));
+    assertEquals (ENodeKind.TYPE_FRAME, aRoot.getKind ());
+    assertEquals ("OrderType", aRoot.getLabel ());
+    final ICommonsList <DiagramNode> aChildren = aRoot.getAllChildren ();
+    assertEquals (2, aChildren.size ());
+    assertEquals (ENodeKind.ATTRIBUTES, aChildren.get (0).getKind ());
+    assertEquals (ENodeKind.COMPOSITOR, aChildren.get (1).getKind ());
+    // The child elements are the first element level: shown, but collapsed
+    final DiagramNode aFlags = _find (aRoot, ENodeKind.ELEMENT, "Flags");
+    assertTrue (aFlags.isExpandable ());
+    assertFalse (aFlags.hasChildren ());
+
+    // Recursion is detected from the root type on
+    final DiagramNode aFolder = _buildType ("FolderType", EDiagramVariant.EXPANDED.getOptions (50));
+    assertTrue (_find (aFolder, ENodeKind.ELEMENT, "SubFolder").isRecursive ());
+
+    // Type info on the root frame
+    final DiagramNode aTyped = _buildType ("OrderType", EDiagramVariant.TYPES.getOptions (3));
+    assertEquals ("[extension of BaseType]", aTyped.getAllInfoLines ().toString ());
+  }
+
+  @Test
+  public void testContentKinds ()
+  {
+    final DiagramNode aRoot = _build ("Misc", EDiagramVariant.COLLAPSED.getOptions (3));
+
+    // Reference to an abstract substitution group head
+    final DiagramNode aAbstract = _find (aRoot, ENodeKind.ELEMENT, "AbstractItem");
+    assertTrue (aAbstract.isAbstract ());
+    assertTrue (aAbstract.isReference ());
+    assertFalse (_find (aRoot, ENodeKind.ELEMENT, "Kind").isAbstract ());
+
+    // Simple content with an attribute: text, and expandable because of the attribute
+    final DiagramNode aAmount = _find (aRoot, ENodeKind.ELEMENT, "Amount");
+    assertTrue (aAmount.isSimpleContent ());
+    assertTrue (aAmount.isExpandable ());
+
+    // Mixed content: text and child elements
+    final DiagramNode aText = _find (aRoot, ENodeKind.ELEMENT, "Text");
+    assertTrue (aText.isSimpleContent ());
+    assertTrue (aText.isExpandable ());
+
+    // Expanded without attributes: only the mixed type has a content model worth showing
+    final DiagramNode aExpanded = _build ("Misc", EDiagramVariant.EXPANDED.getOptions (2));
+    assertFalse (_find (aExpanded, ENodeKind.ELEMENT, "Amount").hasChildren ());
+    assertNotNull (_findRecursive (_find (aExpanded, ENodeKind.ELEMENT, "Text"), ENodeKind.ELEMENT, "Bold"));
+
+    // With attributes, the simple content type is expanded to list them
+    final DiagramNode aFull = _build ("Misc", EDiagramVariant.FULL.getOptions (2));
+    final DiagramNode aAttrs = _find (_find (aFull, ENodeKind.ELEMENT, "Amount"), ENodeKind.ATTRIBUTES, "attributes");
+    assertEquals ("[currency]", aAttrs.getAllAttributeRows ().getAllMapped (DiagramNode.AttributeRow::name).toString ());
+  }
+
+  @Test
+  public void testElementValueConstraints ()
+  {
+    final DiagramNode aRoot = _build ("Misc", EDiagramVariant.TYPES.getOptions (3));
+    assertEquals ("[type: xs:string, default: none, nillable]",
+                  _find (aRoot, ENodeKind.ELEMENT, "Remark").getAllInfoLines ().toString ());
+    assertEquals ("[type: xs:string, fixed: misc]", _find (aRoot, ENodeKind.ELEMENT, "Kind").getAllInfoLines ().toString ());
   }
 
   @Test

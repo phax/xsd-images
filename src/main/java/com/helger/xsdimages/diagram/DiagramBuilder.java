@@ -305,6 +305,22 @@ public final class DiagramBuilder
     return false;
   }
 
+  /**
+   * @return The content model of a type with element content, <code>null</code> otherwise.
+   */
+  @Nullable
+  private static XsdParticleView _getContent (@NonNull final XsdComplexTypeView aType)
+  {
+    final EXsdContentKind eKind = aType.getContentKind ();
+    return eKind == EXsdContentKind.ELEMENT_ONLY || eKind == EXsdContentKind.MIXED ? aType.getContentModel () : null;
+  }
+
+  @NonNull
+  private static ICommonsList <XsdAttributeUseView> _getAttributeUses (@NonNull final XsdComplexTypeView aType)
+  {
+    return aType.getAttributes ().getAll (x -> x.use () != EXsdUse.PROHIBITED);
+  }
+
   @NonNull
   private DiagramNode _buildElement (@NonNull final XsdElementView aElement,
                                      final int nMin,
@@ -322,10 +338,8 @@ public final class DiagramBuilder
     {
       final EXsdContentKind eKind = aCT.getContentKind ();
       ret.setSimpleContent (eKind == EXsdContentKind.SIMPLE || eKind == EXsdContentKind.MIXED);
-      final XsdParticleView aContent = eKind == EXsdContentKind.ELEMENT_ONLY || eKind == EXsdContentKind.MIXED
-                                                                                                               ? aCT.getContentModel ()
-                                                                                                               : null;
-      final ICommonsList <XsdAttributeUseView> aUses = aCT.getAttributes ().getAll (x -> x.use () != EXsdUse.PROHIBITED);
+      final XsdParticleView aContent = _getContent (aCT);
+      final ICommonsList <XsdAttributeUseView> aUses = _getAttributeUses (aCT);
       final boolean bHasAttrs = aUses.isNotEmpty () || aCT.getAttributeWildcard () != null;
       ret.setExpandable (aContent != null || bHasAttrs);
       // Expanding a type without content model only pays off if its attributes are listed
@@ -349,13 +363,20 @@ public final class DiagramBuilder
    * @param aFragment
    *        The fragment. Must come from the same schema view as the locator. May not be
    *        <code>null</code>.
-   * @return The root node, an {@link ENodeKind#ELEMENT}. Never <code>null</code>.
+   * @return The root node: an {@link ENodeKind#ELEMENT}, or an {@link ENodeKind#TYPE_FRAME} for a
+   *         type fragment. Never <code>null</code>.
    */
   @NonNull
   public DiagramNode build (@NonNull final XsdFragment aFragment)
   {
     ValueEnforcer.notNull (aFragment, "Fragment");
     m_aTypePath.clear ();
+    final XsdComplexTypeView aType = aFragment.type ();
+    if (aType != null)
+    {
+      // The type frame is the root; its child elements are the first element level
+      return _buildFrame (aType, _getContent (aType), _getAttributeUses (aType), m_aOptions.depth ());
+    }
     return _buildElement (aFragment.element (),
                           aFragment.minOccurs (),
                           aFragment.maxOccurs (),

@@ -17,7 +17,9 @@
 package com.helger.xsdimages.render;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 
 import java.awt.image.BufferedImage;
 
@@ -27,10 +29,12 @@ import com.helger.xml.microdom.IMicroElement;
 import com.helger.xsdimages.diagram.DiagramBuilder;
 import com.helger.xsdimages.diagram.DiagramNode;
 import com.helger.xsdimages.diagram.EDiagramVariant;
+import com.helger.xsdimages.render.png.DiagramTooLargeException;
 import com.helger.xsdimages.render.png.PngDiagramWriter;
 import com.helger.xsdimages.render.svg.SvgDiagramWriter;
 import com.helger.xsdimages.schema.FragmentLocator;
 import com.helger.xsdimages.schema.TestSchemas;
+import com.helger.xsdimages.schema.XsdFragment;
 
 /**
  * Test class for class {@link DiagramRenderer}, with the PNG and SVG output of all variants.
@@ -42,15 +46,21 @@ public final class DiagramRendererTest
   private static final FragmentLocator LOCATOR = new FragmentLocator (TestSchemas.compileMain ());
 
   @Test
-  public void testRenderAllVariants ()
+  public void testRenderAllVariants () throws DiagramTooLargeException
   {
     final DiagramRenderer aRenderer = new DiagramRenderer (new DiagramStyle (DiagramStyle.DEFAULT_BACKGROUND));
     final PngDiagramWriter aPngWriter = new PngDiagramWriter (aRenderer);
     final SvgDiagramWriter aSvgWriter = new SvgDiagramWriter (aRenderer);
     for (final EDiagramVariant eVariant : EDiagramVariant.values ())
-      for (final String sPath : new String [] { "Order", "Folder", "Order/Line/Quantity" })
+      for (final XsdFragment aFragment : new XsdFragment [] { LOCATOR.locate ("Order"),
+                                                              LOCATOR.locate ("Folder"),
+                                                              LOCATOR.locate ("Order/Line/Quantity"),
+                                                              LOCATOR.locateType ("OrderType"),
+                                                              LOCATOR.locateType ("BaseType"),
+                                                              LOCATOR.locate ("Misc"),
+                                                              LOCATOR.locateType ("AmountType") })
       {
-        final DiagramNode aRoot = new DiagramBuilder (LOCATOR, eVariant.getOptions (3)).build (LOCATOR.locate (sPath));
+        final DiagramNode aRoot = new DiagramBuilder (LOCATOR, eVariant.getOptions (3)).build (aFragment);
         final DiagramGeometry aGeo = aRenderer.layout (aRoot);
         assertTrue (aGeo.getImageWidth () > 2 * aGeo.getMargin ());
         assertTrue (aGeo.getImageHeight () > 2 * aGeo.getMargin ());
@@ -67,5 +77,28 @@ public final class DiagramRendererTest
         assertEquals (aGeo.getImageWidth (), Double.parseDouble (eSvg.getAttributeValue ("width")), 0.01);
         assertTrue (eSvg.getAllChildElements ().getLastOrNull ().getChildElementCount () > 3);
       }
+  }
+
+  @Test
+  public void testTooLarge () throws DiagramTooLargeException
+  {
+    final DiagramRenderer aRenderer = new DiagramRenderer (new DiagramStyle (DiagramStyle.DEFAULT_BACKGROUND));
+    final DiagramNode aRoot = new DiagramBuilder (LOCATOR, EDiagramVariant.FULL.getOptions (3)).build (LOCATOR.locate ("Order"));
+    final DiagramGeometry aGeo = aRenderer.layout (aRoot);
+    final long nPixels = (long) Math.ceil (aGeo.getImageWidth ()) * (long) Math.ceil (aGeo.getImageHeight ());
+
+    // Exactly at the limit is fine
+    assertNotNull (new PngDiagramWriter (aRenderer, nPixels).render (aRoot, 1f));
+    try
+    {
+      new PngDiagramWriter (aRenderer, nPixels - 1).render (aRoot, 1f);
+      fail ("Image should be too large");
+    }
+    catch (final DiagramTooLargeException ex)
+    {
+      assertTrue (ex.getMessage ().contains ("use SVG"));
+    }
+    // The default allows far more than a test diagram
+    assertTrue (PngDiagramWriter.getDefaultMaxPixels () > nPixels);
   }
 }

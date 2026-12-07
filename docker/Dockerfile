@@ -24,7 +24,7 @@ FROM eclipse-temurin:25-jre
 LABEL maintainer="Philip Helger <philip@helger.com>"
 LABEL org.opencontainers.image.title="xsd-images"
 LABEL org.opencontainers.image.description="Command line client that renders PNG and SVG diagrams of XML Schema element fragments"
-LABEL org.opencontainers.image.url="https://github.com/phax-sandbox/xsd-images"
+LABEL org.opencontainers.image.url="https://github.com/phax/xsd-images"
 LABEL org.opencontainers.image.licenses="Apache-2.0"
 
 # Block the compromised eMudhra intermediate CA certificates (16 certificates, including the
@@ -62,12 +62,12 @@ LABEL org.opencontainers.image.version="${VERSION}"
 # Create the folder first - otherwise ADD creates it with the mode of "--chmod" (no x bit), so that
 # a non-root user ("--user") cannot read the JAR
 RUN mkdir -p /opt/xsd-images
-ADD --chmod=0444 https://github.com/phax-sandbox/xsd-images/releases/download/xsd-images-${VERSION:?}/xsd-images-${VERSION}-shaded.jar /opt/xsd-images/xsd-images.jar
+ADD --chmod=0444 https://github.com/phax/xsd-images/releases/download/xsd-images-${VERSION:?}/xsd-images-${VERSION}-shaded.jar /opt/xsd-images/xsd-images.jar
 
 # Training run for the AOT cache of JDK 25 (classes loaded and linked ahead of time - faster start of every run):
 # all diagrams of the test schema of this release, as PNG and SVG. The JVM options must be the same as in the ENTRYPOINT, otherwise the JVM may not use the cache.
-ADD https://raw.githubusercontent.com/phax-sandbox/xsd-images/xsd-images-${VERSION}/src/test/resources/xsd/main.xsd /tmp/training/main.xsd
-ADD https://raw.githubusercontent.com/phax-sandbox/xsd-images/xsd-images-${VERSION}/src/test/resources/xsd/other.xsd /tmp/training/other.xsd
+ADD https://raw.githubusercontent.com/phax/xsd-images/xsd-images-${VERSION}/src/test/resources/xsd/main.xsd /tmp/training/main.xsd
+ADD https://raw.githubusercontent.com/phax/xsd-images/xsd-images-${VERSION}/src/test/resources/xsd/other.xsd /tmp/training/other.xsd
 RUN cd /tmp/training \
   && java -XX:-UseBASE64Intrinsics -Djava.security.egd=file:/dev/urandom -XX:MinRAMPercentage=50 -XX:MaxRAMPercentage=80 \
        -XX:AOTCacheOutput=/opt/xsd-images/xsd-images.aot -jar /opt/xsd-images/xsd-images.jar main.xsd --all --variant full --format png,svg -o out \

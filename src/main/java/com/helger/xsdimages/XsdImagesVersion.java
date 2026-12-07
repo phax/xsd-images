@@ -34,7 +34,7 @@ public final class XsdImagesVersion
   /** The fallback if the properties file is missing (e.g. when running from an IDE without filtering). */
   private static final String UNKNOWN = "undefined";
 
-  /** The project version, e.g. <code>0.1.0-SNAPSHOT</code>. */
+  /** The project version, e.g. <code>1.0.0-SNAPSHOT</code>. */
   public static final String BUILD_VERSION;
   /** The build timestamp. */
   public static final String BUILD_TIMESTAMP;

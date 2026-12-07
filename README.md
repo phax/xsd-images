@@ -1,7 +1,7 @@
 # xsd-images
 
-Command line tool that renders PNG or SVG diagrams of XML Schema element fragments, in the style of the
-XMLSpy schema diagrams used in specification documents (e.g. the ebInterface documentation).
+Command line tool that renders PNG or SVG diagrams of XML Schema element and type fragments, in the style
+of the XMLSpy schema diagrams used in specification documents (e.g. the ebInterface documentation).
 
 The source is the compiled XML Schema itself: the schema is compiled with
 [phoxtrot](https://github.com/phax/phoxtrot) (`phoxtrot-xsd`), `xs:import` and `xs:include` of local
@@ -46,8 +46,11 @@ Default: `collapsed,expanded,attributes,types`.
 
 ## Usage
 
-Build with JDK 21 and Maven: `mvn clean install`. The executable JAR is
-`target/xsd-images-<version>-shaded.jar`.
+Released versions are on Maven Central as `com.helger:xsd-images`; the executable JAR is the one with
+the classifier `shaded` (`xsd-images-<version>-shaded.jar`), which is also attached to every GitHub
+release. To build it yourself, use JDK 21 and Maven: `mvn clean install` creates
+`target/xsd-images-<version>-shaded.jar`. Only the command line is a public interface; the Java classes
+may change in any version.
 
 ```
 java -jar xsd-images-<version>-shaded.jar [options] XSD...
@@ -57,24 +60,36 @@ java -jar xsd-images-<version>-shaded.jar [options] XSD...
 |--------|-------------|
 | `XSD...` | The schema documents; the first is the entry document. Further documents add their components, which is needed for imports without `schemaLocation` |
 | `-e`, `--element PATH` | Element path of a fragment, repeatable. The first name is a global element, every further one a child element of the previous one's type, e.g. `Invoice/Delivery/Address`. A name is a local name or `{namespace}local` |
+| `-t`, `--type PATH` | Path of a fragment that starts with a named complex type, repeatable. The first name is the type, every further one a child element like for `--element`, e.g. `AddressType` or `AddressType/Street`. This reaches content that no global element leads to |
 | `-a`, `--all` | Render every global element that has child elements or attributes |
+| `--all-types` | Render every named complex type that has child elements or attributes (simple types have no structure to draw) |
 | `--variant V[,V...]` | The image variants, see above |
 | `-f`, `--format F[,F...]` | The image formats: `png`, `svg` or both. Default: `png` |
 | `-d`, `--depth N` | Element levels expanded by `expanded` and `full`. Default: 3 |
 | `-o`, `--output-dir DIR` | Output directory, created if missing. Default: current directory |
 | `-s`, `--scale FACTOR` | Scale factor of PNG images (0 &lt; FACTOR &le; 10); SVG images have their natural size. Default: 2 |
+| `--max-pixels N` | Maximum number of pixels (width &times; height) of a PNG image. Larger images are skipped with an error, the other images are written. Default: as many as fit into half of the maximum Java heap |
 | `--background RRGGBB` | Background colour. Default: `E6F0FA` (light blue); e.g. `E8F5E9` for light green |
 | `--xsd-version 1.0\|1.1` | XSD version used to compile the schema. Default: 1.0 |
 
 The files are named `<path with "." as separator>-<variant>.<format>`, e.g.
-`Invoice.Delivery.Address-collapsed.png`. Names that would collide get a numeric suffix.
+`Invoice.Delivery.Address-collapsed.png`. Paths that start with a type get the prefix `type.`, e.g.
+`type.AddressType-collapsed.png`, so that an element and a type with the same name do not collide.
+Names that would collide nevertheless get a numeric suffix.
+
+The diagram of a type starts with the type frame; its child elements are the first element level, so
+`--depth` counts the element levels below the type.
 
 SVG images contain the same drawing as the PNG images, with real text. The font is chosen by the
 viewer (Arial, Helvetica or another sans serif font), so every text carries the width measured when
 laying out the diagram (`textLength`) and always fits its box.
 
 Exit codes: 0 success, 1 invalid schema or element path not found, 2 invalid command line,
-3 technical error (e.g. a missing file).
+3 technical error (e.g. a missing file, or a PNG image that was too large and was skipped).
+
+Very large diagrams (e.g. UBL documents expanded several levels deep) are better created as SVG: a
+PNG image of hundreds of thousands of pixels in height is not only too large for the Java heap but
+also for most image viewers.
 
 ### Docker
 
@@ -130,6 +145,7 @@ java -jar xsd-images.jar ebinterface-6.1.xsd -e Invoice --variant collapsed,attr
 java -jar xsd-images.jar ebinterface-6.1.xsd -e Invoice/CurrencyExchangeInformation --variant full --format png,svg -o examples
 java -jar xsd-images.jar ebinterface-6.1.xsd -e Invoice/Details/ItemList/ListLineItem --variant types -o examples
 java -jar xsd-images.jar ebinterface-6.1.xsd -e Invoice/Details/ItemList/ListLineItem/ReductionAndSurchargeListLineItemDetails --variant expanded -o examples
+java -jar xsd-images.jar ebinterface-6.1.xsd -t AddressType --variant full -o examples
 ```
 
 `Invoice`, variant `collapsed`:
@@ -157,19 +173,26 @@ The same as SVG:
 
 ![ReductionAndSurchargeListLineItemDetails - expanded](examples/Invoice.Details.ItemList.ListLineItem.ReductionAndSurchargeListLineItemDetails-expanded.png)
 
+The complex type `AddressType` (`-t AddressType`), variant `full` (depth 3):
+
+![AddressType - full](examples/type.AddressType-full.png)
+
 ## Limitations
 
 * Element names are shown with their local name only.
 * Substitution group members, identity constraints, assertions and named model groups are not shown
   separately (model groups appear inlined as compiled).
-* Diagrams can only start at an element, not at a type.
+* Diagrams of simple types are not drawn; their facets appear in the `types` and `full` variants
+  where the types are used.
 
 # News and noteworthy
 
-v0.1.0 - work in progress
+v1.0.0 - work in progress
 * Initial version: PNG diagrams of element fragments of an XML Schema in the variants `collapsed`, `expanded`, `attributes`, `types` and `full`
 * Added SVG output (`--format svg`)
 * Added the Docker image `phelger/xsd-images` (`docker/Dockerfile`, `docker/build-all.sh`)
+* Diagrams can start at a named complex type (`--type`, `--all-types`), for schemas that do not declare a global element for everything
+* PNG images that would be too large are skipped with an error instead of running out of memory (`--max-pixels`)
 
 ---
 

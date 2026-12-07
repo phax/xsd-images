@@ -48,6 +48,7 @@ import com.helger.xsdimages.diagram.EDiagramVariant;
 import com.helger.xsdimages.render.DiagramRenderer;
 import com.helger.xsdimages.render.DiagramStyle;
 import com.helger.xsdimages.render.EImageFormat;
+import com.helger.xsdimages.render.png.DiagramTooLargeException;
 import com.helger.xsdimages.render.png.PngDiagramWriter;
 import com.helger.xsdimages.render.svg.SvgDiagramWriter;
 import com.helger.xsdimages.schema.FragmentLocator;
@@ -69,7 +70,7 @@ import picocli.CommandLine;
           mixinStandardHelpOptions = true,
           versionProvider = XsdImagesCli.VersionProvider.class,
           sortOptions = false,
-          description = "Render PNG or SVG diagrams of XML Schema element fragments. The first XSD file is the entry document, " +
+          description = "Render PNG or SVG diagrams of XML Schema element and type fragments. The first XSD file is the entry document, " +
                         "xs:import and xs:include are followed for local files.")
 @NotThreadSafe
 public final class XsdImagesCli implements Callable <Integer>
@@ -80,7 +81,7 @@ public final class XsdImagesCli implements Callable <Integer>
   public static final int EXIT_FAILURE = 1;
   /** Exit code: invalid command line */
   public static final int EXIT_USAGE = CommandLine.ExitCode.USAGE;
-  /** Exit code: technical error (I/O, unreadable input) */
+  /** Exit code: technical error (I/O, unreadable input, a PNG image too large) */
   public static final int EXIT_ERROR = 3;
 
   /** The default number of element levels of the expanded variants. */
@@ -116,8 +117,19 @@ public final class XsdImagesCli implements Callable <Integer>
                          "A name is a local name or '{namespace}local'. Repeatable.")
   List <String> m_aElementPaths = new CommonsArrayList <> ();
 
+  @Option (names = { "-t", "--type" },
+           paramLabel = "PATH",
+           description = "Path of a fragment that starts with a named complex type, e.g. 'AddressType' or " +
+                         "'AddressType/Street'. File names get the prefix '" +
+                         XsdFragment.TYPE_FILE_NAME_PREFIX +
+                         "'. Repeatable.")
+  List <String> m_aTypePaths = new CommonsArrayList <> ();
+
   @Option (names = { "-a", "--all" }, description = "Render every global element with child elements or attributes.")
   boolean m_bAll;
+
+  @Option (names = "--all-types", description = "Render every named complex type with child elements or attributes.")
+  boolean m_bAllTypes;
 
   @Option (names = "--variant",
            paramLabel = "VARIANT",
@@ -150,6 +162,12 @@ public final class XsdImagesCli implements Callable <Integer>
                          DEFAULT_SCALE +
                          ".")
   float m_fScale = DEFAULT_SCALE;
+
+  @Option (names = "--max-pixels",
+           paramLabel = "N",
+           description = "Maximum number of pixels (width x height) of a PNG image; larger ones are skipped with an error. " +
+                         "Default: as many as fit into half of the maximum Java heap.")
+  long m_nMaxPixels = -1;
 
   @Option (names = "--background",
            paramLabel = "RRGGBB",
@@ -189,8 +207,8 @@ public final class XsdImagesCli implements Callable <Integer>
     final PrintWriter aErr = m_aSpec.commandLine ().getErr ();
 
     // Check the command line
-    if (m_aElementPaths.isEmpty () && !m_bAll)
-      return Integer.valueOf (_usage ("Provide at least one --element or --all"));
+    if (m_aElementPaths.isEmpty () && m_aTypePaths.isEmpty () && !m_bAll && !m_bAllTypes)
+      return Integer.valueOf (_usage ("Provide at least one --element, --type, --all or --all-types"));
     final ICommonsOrderedSet <EDiagramVariant> aVariants = new CommonsLinkedHashSet <> ();
     for (final String sVariant : m_aVariants)
     {
@@ -215,6 +233,8 @@ public final class XsdImagesCli implements Callable <Integer>
       return Integer.valueOf (_usage ("The depth must be at least 1"));
     if (!(m_fScale > 0 && m_fScale <= 10))
       return Integer.valueOf (_usage ("The scale must be > 0 and <= 10"));
+    if (m_nMaxPixels == 0 || m_nMaxPixels < -1)
+      return Integer.valueOf (_usage ("The maximum number of pixels must be > 0"));
     final Color aBackground;
     if (!m_sBackground.matches ("[0-9a-fA-F]{6}"))
       return Integer.valueOf (_usage ("The background must be 6 hex digits, e.g. E6F0FA"));
@@ -261,25 +281,29 @@ public final class XsdImagesCli implements Callable <Integer>
     final ICommonsList <XsdFragment> aFragments = new CommonsArrayList <> ();
     if (m_bAll)
       aFragments.addAll (aLocator.getAllGlobalFragments ());
-    for (final String sPath : m_aElementPaths)
+    if (m_bAllTypes)
+      aFragments.addAll (aLocator.getAllGlobalTypeFragments ());
+    try
     {
-      try
-      {
+      for (final String sPath : m_aElementPaths)
         aFragments.add (aLocator.locate (sPath));
-      }
-      catch (final IllegalArgumentException ex)
-      {
-        aErr.println ("Error: " + ex.getMessage ());
-        return Integer.valueOf (EXIT_FAILURE);
-      }
+      for (final String sPath : m_aTypePaths)
+        aFragments.add (aLocator.locateType (sPath));
+    }
+    catch (final IllegalArgumentException ex)
+    {
+      aErr.println ("Error: " + ex.getMessage ());
+      return Integer.valueOf (EXIT_FAILURE);
     }
 
     // Render
     Files.createDirectories (m_aOutputDir.toPath ());
     final DiagramRenderer aRenderer = new DiagramRenderer (new DiagramStyle (aBackground));
-    final PngDiagramWriter aPngWriter = new PngDiagramWriter (aRenderer);
+    final PngDiagramWriter aPngWriter = m_nMaxPixels > 0 ? new PngDiagramWriter (aRenderer, m_nMaxPixels)
+                                                         : new PngDiagramWriter (aRenderer);
     final SvgDiagramWriter aSvgWriter = new SvgDiagramWriter (aRenderer);
     final ICommonsSet <String> aUsedNames = new CommonsHashSet <> ();
+    int nSkipped = 0;
     for (final XsdFragment aFragment : aFragments)
       for (final EDiagramVariant eVariant : aVariants)
       {
@@ -290,15 +314,29 @@ public final class XsdImagesCli implements Callable <Integer>
         for (final EImageFormat eFormat : aFormats)
         {
           final File aFile = new File (m_aOutputDir, sBaseName + "." + eFormat.getFileExtension ());
-          switch (eFormat)
+          try
           {
-            case PNG -> aPngWriter.write (aRoot, m_fScale, aFile);
-            case SVG -> aSvgWriter.write (aRoot, aFile);
+            switch (eFormat)
+            {
+              case PNG -> aPngWriter.write (aRoot, m_fScale, aFile);
+              case SVG -> aSvgWriter.write (aRoot, aFile);
+            }
+            aOut.println ("Wrote " + aFile.getPath ());
           }
-          aOut.println ("Wrote " + aFile.getPath ());
+          catch (final DiagramTooLargeException ex)
+          {
+            // Skip this one image, the others may well fit
+            aErr.println ("Error: skipped " + aFile.getPath () + ": " + ex.getMessage ());
+            nSkipped++;
+          }
         }
       }
     aOut.flush ();
+    if (nSkipped > 0)
+    {
+      aErr.println ("Error: " + nSkipped + " image(s) were too large and were not written");
+      return Integer.valueOf (EXIT_ERROR);
+    }
     return Integer.valueOf (EXIT_OK);
   }
 

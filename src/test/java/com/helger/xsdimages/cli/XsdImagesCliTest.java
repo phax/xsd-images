@@ -94,7 +94,7 @@ public final class XsdImagesCliTest
     final String [] aNames = aDir.list ();
     assertNotNull (aNames);
     Arrays.sort (aNames);
-    assertEquals ("[Address-full.png, Folder-full.png, Order-full.png]", Arrays.toString (aNames));
+    assertEquals ("[Address-full.png, Folder-full.png, Misc-full.png, Order-full.png]", Arrays.toString (aNames));
     final BufferedImage aImage = ImageIO.read (new File (aDir, "Folder-full.png"));
     assertEquals (0xE8F5E9, aImage.getRGB (0, 0) & 0xFFFFFF);
   }
@@ -126,6 +126,66 @@ public final class XsdImagesCliTest
   }
 
   @Test
+  public void testTypes () throws IOException
+  {
+    final File aDir = m_aTmp.newFolder ();
+    assertEquals (XsdImagesCli.EXIT_OK,
+                  _run (TestSchemas.MAIN_XSD.toString (),
+                        "--all-types",
+                        "-t",
+                        "LineType/Quantity",
+                        "-e",
+                        "Folder",
+                        "--variant",
+                        "collapsed",
+                        "-o",
+                        aDir.getPath ()));
+    final String [] aNames = aDir.list ();
+    assertNotNull (aNames);
+    Arrays.sort (aNames);
+    assertEquals ("[Folder-collapsed.png, type.AmountType-collapsed.png, type.BaseType-collapsed.png, " +
+                  "type.FolderType-collapsed.png, type.LineType-collapsed.png, type.LineType.Quantity-collapsed.png, " +
+                  "type.MiscType-collapsed.png, type.OrderType-collapsed.png, type.TextType-collapsed.png]",
+                  Arrays.toString (aNames));
+  }
+
+  @Test
+  public void testTooLargeSkipped () throws IOException
+  {
+    final File aDir = m_aTmp.newFolder ();
+    // Each PNG is larger than 1000 pixels and is skipped; the SVGs are written nevertheless
+    assertEquals (XsdImagesCli.EXIT_ERROR,
+                  _run (TestSchemas.MAIN_XSD.toString (),
+                        "-e",
+                        "Order",
+                        "-e",
+                        "Folder",
+                        "--variant",
+                        "collapsed",
+                        "--format",
+                        "png,svg",
+                        "--max-pixels",
+                        "1000",
+                        "-o",
+                        aDir.getPath ()));
+    final String [] aNames = aDir.list ();
+    assertNotNull (aNames);
+    Arrays.sort (aNames);
+    assertEquals ("[Folder-collapsed.svg, Order-collapsed.svg]", Arrays.toString (aNames));
+  }
+
+  @Test
+  public void testXsd11 () throws IOException
+  {
+    final String sXsd = "src/test/resources/xsd/xsd11.xsd";
+    final File aDir = m_aTmp.newFolder ();
+    // A repeating element in xs:all is only allowed in XSD 1.1
+    assertEquals (XsdImagesCli.EXIT_FAILURE, _run (sXsd, "-e", "Bag", "-o", aDir.getPath ()));
+    assertEquals (XsdImagesCli.EXIT_OK, _run (sXsd, "-e", "Bag", "--xsd-version", "1.1", "-o", aDir.getPath ()));
+    assertTrue (new File (aDir, "Bag-collapsed.png").isFile ());
+  }
+
+  @Test
   public void testErrors () throws IOException
   {
     final String sXsd = TestSchemas.MAIN_XSD.toString ();
@@ -135,9 +195,11 @@ public final class XsdImagesCliTest
     assertEquals (XsdImagesCli.EXIT_USAGE, _run (sXsd, "-e", "Order", "--variant", "nope", "-o", sDir));
     assertEquals (XsdImagesCli.EXIT_USAGE, _run (sXsd, "-e", "Order", "--format", "gif", "-o", sDir));
     assertEquals (XsdImagesCli.EXIT_USAGE, _run (sXsd, "-e", "Order", "--depth", "0", "-o", sDir));
+    assertEquals (XsdImagesCli.EXIT_USAGE, _run (sXsd, "-e", "Order", "--max-pixels", "0", "-o", sDir));
     assertEquals (XsdImagesCli.EXIT_USAGE, _run (sXsd, "-e", "Order", "--background", "blue", "-o", sDir));
     assertEquals (XsdImagesCli.EXIT_USAGE, _run (sXsd, "-e", "Order", "--xsd-version", "2.0", "-o", sDir));
     assertEquals (XsdImagesCli.EXIT_FAILURE, _run (sXsd, "-e", "Order/Unknown", "-o", sDir));
+    assertEquals (XsdImagesCli.EXIT_FAILURE, _run (sXsd, "-t", "CodeType", "-o", sDir));
     assertEquals (XsdImagesCli.EXIT_ERROR, _run ("does-not-exist.xsd", "-e", "Order", "-o", sDir));
   }
 }

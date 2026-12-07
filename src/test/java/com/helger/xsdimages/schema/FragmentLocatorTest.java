@@ -18,6 +18,7 @@ package com.helger.xsdimages.schema;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
@@ -95,11 +96,59 @@ public final class FragmentLocatorTest
   }
 
   @Test
+  public void testType ()
+  {
+    final XsdFragment aType = LOCATOR.locateType ("LineType");
+    assertNull (aType.element ());
+    assertEquals ("LineType", aType.type ().getName ().local ());
+    assertTrue (aType.typePath ());
+    assertEquals ("type.LineType", aType.getFileNameBase ());
+    assertEquals ("FolderType", LOCATOR.locateType ("{urn:test:main}FolderType").type ().getName ().local ());
+
+    // A child element of a type: an element fragment
+    final XsdFragment aQuantity = LOCATOR.locateType ("LineType/Quantity");
+    assertNull (aQuantity.type ());
+    assertEquals ("Quantity", aQuantity.element ().getName ().local ());
+    assertEquals ("type.LineType.Quantity", aQuantity.getFileNameBase ());
+
+    // The child of the base type of an extension, and a reference
+    assertEquals ("ID", LOCATOR.locateType ("OrderType/ID").element ().getName ().local ());
+    final XsdFragment aNote = LOCATOR.locateType ("OrderType/Note");
+    assertTrue (aNote.reference ());
+    assertEquals (XsdConstants.UNBOUNDED, aNote.maxOccurs ());
+  }
+
+  @Test
+  public void testTypeErrors ()
+  {
+    // CodeType is a simple type, Order an element, xs:string a built-in type
+    for (final String sPath : new String [] { "", "Unknown", "CodeType", "Order", "string", "LineType/Unknown" })
+      try
+      {
+        LOCATOR.locateType (sPath);
+        fail ("Type path '" + sPath + "' should not be found");
+      }
+      catch (final IllegalArgumentException ex)
+      {
+        // expected
+      }
+  }
+
+  @Test
+  public void testAllGlobalTypeFragments ()
+  {
+    // CodeType is a simple type and is skipped, the anonymous type of Address has no name
+    final ICommonsList <XsdFragment> aFragments = LOCATOR.getAllGlobalTypeFragments ();
+    assertEquals ("[type.AmountType, type.BaseType, type.FolderType, type.LineType, type.MiscType, type.OrderType, type.TextType]",
+                  aFragments.getAllMapped (XsdFragment::getFileNameBase).toString ());
+  }
+
+  @Test
   public void testAllGlobalFragments ()
   {
     // Note has a simple type and is skipped
     final ICommonsList <XsdFragment> aFragments = LOCATOR.getAllGlobalFragments ();
-    assertEquals ("[Address, Folder, Order]",
+    assertEquals ("[Address, Folder, Misc, Order]",
                   aFragments.getAllMapped (x -> x.element ().getName ().local ()).getSortedInline (String::compareTo).toString ());
   }
 }

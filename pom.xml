@@ -25,11 +25,11 @@
     <version>3.2.0</version>
   </parent>
   <artifactId>xsd-images</artifactId>
-  <version>0.1.0-SNAPSHOT</version>
+  <version>1.0.0-SNAPSHOT</version>
   <packaging>jar</packaging>
   <name>xsd-images</name>
-  <description>Command line tool that renders PNG diagrams of XML Schema element fragments</description>
-  <url>https://github.com/phax-sandbox/xsd-images</url>
+  <description>Command line tool that renders PNG and SVG diagrams of XML Schema element and type fragments</description>
+  <url>https://github.com/phax/xsd-images</url>
   <inceptionYear>2026</inceptionYear>
 
   <licenses>
@@ -41,9 +41,9 @@
   </licenses>
 
   <scm>
-    <connection>scm:git:https://github.com/phax-sandbox/xsd-images.git</connection>
-    <developerConnection>scm:git:https://github.com/phax-sandbox/xsd-images.git</developerConnection>
-    <url>https://github.com/phax-sandbox/xsd-images</url>
+    <connection>scm:git:https://github.com/phax/xsd-images.git</connection>
+    <developerConnection>scm:git:https://github.com/phax/xsd-images.git</developerConnection>
+    <url>https://github.com/phax/xsd-images</url>
     <tag>HEAD</tag>
   </scm>
 
