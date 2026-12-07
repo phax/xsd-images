@@ -211,14 +211,8 @@ others, note:
 
 # News and noteworthy
 
-v1.0.0 - work in progress
-* Initial version: PNG diagrams of element fragments of an XML Schema in the variants `collapsed`, `expanded`, `attributes`, `types` and `full`
-* Added SVG output (`--format svg`)
-* Added the Docker image `phelger/xsd-images` (`docker/Dockerfile`, `docker/build-all.sh`)
-* Diagrams can start at a named complex type (`--type`, `--all-types`), for schemas that do not declare a global element for everything
-* PNG images that would be too large are skipped with an error instead of running out of memory (`--max-pixels`)
-* Diagrams with too many nodes are skipped with an error (`--max-nodes`), so that a small schema with an exponentially growing diagram cannot exhaust the memory
-* Control characters in schema values are shown escaped in images and error messages
+v1.0.0 - 2026-12-07
+* Initial version: SVG and PNG diagrams of element fragments of an XML Schema in the variants `collapsed`, `expanded`, `attributes`, `types` and `full`
 
 ---
 
