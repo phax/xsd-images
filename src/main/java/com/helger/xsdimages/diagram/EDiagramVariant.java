@@ -14,7 +14,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.helger.xsdimages;
+package com.helger.xsdimages.diagram;
 
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
@@ -25,7 +25,7 @@ import com.helger.base.lang.EnumHelper;
 
 /**
  * The image variants that can be rendered for one fragment. Each variant is a preset of
- * {@link DiagramOptions} and is used as suffix of the PNG file name.
+ * {@link DiagramOptions} and is used as suffix of the image file name.
  *
  * @author Philip Helger
  */

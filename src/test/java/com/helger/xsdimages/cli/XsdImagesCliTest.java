@@ -14,7 +14,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.helger.xsdimages;
+package com.helger.xsdimages.cli;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
@@ -26,13 +26,16 @@ import java.io.IOException;
 import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.util.Arrays;
-
 import javax.imageio.ImageIO;
 
 import org.jspecify.annotations.NonNull;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
+
+import com.helger.xml.microdom.IMicroDocument;
+import com.helger.xml.microdom.serialize.MicroReader;
+import com.helger.xsdimages.schema.TestSchemas;
 
 import picocli.CommandLine;
 
@@ -97,6 +100,32 @@ public final class XsdImagesCliTest
   }
 
   @Test
+  public void testFormats () throws IOException
+  {
+    final File aDir = m_aTmp.newFolder ();
+    assertEquals (XsdImagesCli.EXIT_OK,
+                  _run (TestSchemas.MAIN_XSD.toString (),
+                        "-e",
+                        "Folder",
+                        "-e",
+                        "Folder",
+                        "--variant",
+                        "collapsed",
+                        "--format",
+                        "svg,png",
+                        "-o",
+                        aDir.getPath ()));
+    final String [] aNames = aDir.list ();
+    assertNotNull (aNames);
+    Arrays.sort (aNames);
+    assertEquals ("[Folder-collapsed-2.png, Folder-collapsed-2.svg, Folder-collapsed.png, Folder-collapsed.svg]",
+                  Arrays.toString (aNames));
+    final IMicroDocument aDoc = MicroReader.readMicroXML (new File (aDir, "Folder-collapsed.svg"));
+    assertNotNull (aDoc);
+    assertEquals ("svg", aDoc.getDocumentElement ().getTagName ());
+  }
+
+  @Test
   public void testErrors () throws IOException
   {
     final String sXsd = TestSchemas.MAIN_XSD.toString ();
@@ -104,6 +133,7 @@ public final class XsdImagesCliTest
     assertEquals (XsdImagesCli.EXIT_USAGE, _run ());
     assertEquals (XsdImagesCli.EXIT_USAGE, _run (sXsd, "-o", sDir));
     assertEquals (XsdImagesCli.EXIT_USAGE, _run (sXsd, "-e", "Order", "--variant", "nope", "-o", sDir));
+    assertEquals (XsdImagesCli.EXIT_USAGE, _run (sXsd, "-e", "Order", "--format", "gif", "-o", sDir));
     assertEquals (XsdImagesCli.EXIT_USAGE, _run (sXsd, "-e", "Order", "--depth", "0", "-o", sDir));
     assertEquals (XsdImagesCli.EXIT_USAGE, _run (sXsd, "-e", "Order", "--background", "blue", "-o", sDir));
     assertEquals (XsdImagesCli.EXIT_USAGE, _run (sXsd, "-e", "Order", "--xsd-version", "2.0", "-o", sDir));

@@ -14,7 +14,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.helger.xsdimages;
+package com.helger.xsdimages.diagram;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -22,17 +22,18 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
-import java.awt.image.BufferedImage;
-
 import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 import org.junit.Test;
 
 import com.helger.collection.commons.ICommonsList;
 import com.helger.phoxtrot.xsd.EXsdCompositor;
 import com.helger.phoxtrot.xsd.XsdConstants;
+import com.helger.xsdimages.schema.FragmentLocator;
+import com.helger.xsdimages.schema.TestSchemas;
 
 /**
- * Test class for class {@link DiagramBuilder}, and rendering of the built trees.
+ * Test class for class {@link DiagramBuilder}.
  *
  * @author Philip Helger
  */
@@ -46,12 +47,28 @@ public final class DiagramBuilderTest
     return new DiagramBuilder (LOCATOR, aOptions).build (LOCATOR.locate (sPath));
   }
 
+  @Nullable
+  private static DiagramNode _findRecursive (@NonNull final DiagramNode aNode,
+                                             @NonNull final ENodeKind eKind,
+                                             @NonNull final String sLabel)
+  {
+    if (aNode.getKind () == eKind && aNode.getLabel ().equals (sLabel))
+      return aNode;
+    for (final DiagramNode aChild : aNode.getAllChildren ())
+    {
+      final DiagramNode ret = _findRecursive (aChild, eKind, sLabel);
+      if (ret != null)
+        return ret;
+    }
+    return null;
+  }
+
   @NonNull
   private static DiagramNode _find (@NonNull final DiagramNode aRoot,
                                     @NonNull final ENodeKind eKind,
                                     @NonNull final String sLabel)
   {
-    final DiagramNode ret = TestSchemas.findRecursive (aRoot, eKind, sLabel);
+    final DiagramNode ret = _findRecursive (aRoot, eKind, sLabel);
     assertNotNull (eKind + " '" + sLabel + "' not found", ret);
     return ret;
   }
@@ -123,7 +140,7 @@ public final class DiagramBuilderTest
     assertEquals (EXsdCompositor.ALL, _find (aFrame, ENodeKind.COMPOSITOR, "all").getCompositor ());
 
     // Imported element is expanded too
-    assertNotNull (TestSchemas.findRecursive (_find (aRoot, ENodeKind.ELEMENT, "Address"), ENodeKind.ELEMENT, "City"));
+    assertNotNull (_findRecursive (_find (aRoot, ENodeKind.ELEMENT, "Address"), ENodeKind.ELEMENT, "City"));
   }
 
   @Test
@@ -165,21 +182,5 @@ public final class DiagramBuilderTest
     final DiagramNode aQuantity = _build ("Order/Line/Quantity", EDiagramVariant.TYPES.getOptions (3));
     assertEquals ("[type: (anonymous), base: xs:decimal, totalDigits 10, fractionDigits 2]",
                   aQuantity.getAllInfoLines ().toString ());
-  }
-
-  @Test
-  public void testRenderAllVariants ()
-  {
-    final DiagramRenderer aRenderer = new DiagramRenderer (new DiagramStyle (DiagramStyle.DEFAULT_BACKGROUND));
-    for (final EDiagramVariant eVariant : EDiagramVariant.values ())
-      for (final String sPath : new String [] { "Order", "Folder", "Order/Line/Quantity" })
-      {
-        final DiagramNode aRoot = _build (sPath, eVariant.getOptions (3));
-        final BufferedImage aImage = aRenderer.render (aRoot, 1.5f);
-        assertTrue (aImage.getWidth () > 50);
-        assertTrue (aImage.getHeight () > 30);
-        // The background colour is used at the corner
-        assertEquals (DiagramStyle.DEFAULT_BACKGROUND.getRGB (), aImage.getRGB (0, 0));
-      }
   }
 }

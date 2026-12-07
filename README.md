@@ -1,6 +1,6 @@
 # xsd-images
 
-Command line tool that renders PNG diagrams of XML Schema element fragments, in the style of the
+Command line tool that renders PNG or SVG diagrams of XML Schema element fragments, in the style of the
 XMLSpy schema diagrams used in specification documents (e.g. the ebInterface documentation).
 
 The source is the compiled XML Schema itself: the schema is compiled with
@@ -59,17 +59,45 @@ java -jar xsd-images-<version>-shaded.jar [options] XSD...
 | `-e`, `--element PATH` | Element path of a fragment, repeatable. The first name is a global element, every further one a child element of the previous one's type, e.g. `Invoice/Delivery/Address`. A name is a local name or `{namespace}local` |
 | `-a`, `--all` | Render every global element that has child elements or attributes |
 | `--variant V[,V...]` | The image variants, see above |
+| `-f`, `--format F[,F...]` | The image formats: `png`, `svg` or both. Default: `png` |
 | `-d`, `--depth N` | Element levels expanded by `expanded` and `full`. Default: 3 |
 | `-o`, `--output-dir DIR` | Output directory, created if missing. Default: current directory |
-| `-s`, `--scale FACTOR` | Image scale factor (0 &lt; FACTOR &le; 10). Default: 2 |
+| `-s`, `--scale FACTOR` | Scale factor of PNG images (0 &lt; FACTOR &le; 10); SVG images have their natural size. Default: 2 |
 | `--background RRGGBB` | Background colour. Default: `E6F0FA` (light blue); e.g. `E8F5E9` for light green |
 | `--xsd-version 1.0\|1.1` | XSD version used to compile the schema. Default: 1.0 |
 
-The PNG files are named `<path with "." as separator>-<variant>.png`, e.g.
+The files are named `<path with "." as separator>-<variant>.<format>`, e.g.
 `Invoice.Delivery.Address-collapsed.png`. Names that would collide get a numeric suffix.
+
+SVG images contain the same drawing as the PNG images, with real text. The font is chosen by the
+viewer (Arial, Helvetica or another sans serif font), so every text carries the width measured when
+laying out the diagram (`textLength`) and always fits its box.
 
 Exit codes: 0 success, 1 invalid schema or element path not found, 2 invalid command line,
 3 technical error (e.g. a missing file).
+
+### Docker
+
+`docker/Dockerfile` builds the image `phelger/xsd-images` with the client (Eclipse Temurin 25 JRE); the arguments of
+`docker run` after the image name are passed to the client. Mount the files to work on to `/data`, the working
+directory of the image:
+
+```
+docker run --rm -v "$PWD:/data" phelger/xsd-images ebinterface-6.1.xsd --all --format png,svg -o images
+docker run --rm -v "$PWD:/data" phelger/xsd-images ebinterface-6.1.xsd -e Invoice/Details --variant full -o images
+```
+
+Only files below the mounted folder are visible, so imported and included schemas must be inside it too, and the output
+directory is relative to it. Add `--user "$(id -u):$(id -g)"` to create the images with your own user instead of root.
+The exit code of the client is the exit code of `docker run`.
+
+`docker/build-all.sh [version]` (run from `docker/`) builds the image of a released version for linux/amd64 and
+linux/arm64 and pushes it, tagged `<version>` and `latest`; without the parameter, the version set in the script is
+used. The `Dockerfile` (build argument `VERSION`, required) always downloads `xsd-images-<version>-shaded.jar` from the
+GitHub release of the tag `xsd-images-<version>`. A local build is never used, so that no local files end up in the
+image. Pushing needs a `docker login` first. The image contains an AOT cache of JDK 25 (classes loaded and linked ahead
+of time), created when the image is built by a training run (all diagrams of the test schema of the release) - every
+run starts considerably faster.
 
 ### Examples
 
@@ -99,7 +127,7 @@ stored in the [examples](examples) folder:
 
 ```
 java -jar xsd-images.jar ebinterface-6.1.xsd -e Invoice --variant collapsed,attributes -o examples
-java -jar xsd-images.jar ebinterface-6.1.xsd -e Invoice/CurrencyExchangeInformation --variant full -o examples
+java -jar xsd-images.jar ebinterface-6.1.xsd -e Invoice/CurrencyExchangeInformation --variant full --format png,svg -o examples
 java -jar xsd-images.jar ebinterface-6.1.xsd -e Invoice/Details/ItemList/ListLineItem --variant types -o examples
 java -jar xsd-images.jar ebinterface-6.1.xsd -e Invoice/Details/ItemList/ListLineItem/ReductionAndSurchargeListLineItemDetails --variant expanded -o examples
 ```
@@ -115,6 +143,10 @@ java -jar xsd-images.jar ebinterface-6.1.xsd -e Invoice/Details/ItemList/ListLin
 `Invoice/CurrencyExchangeInformation`, variant `full` (depth 3):
 
 ![CurrencyExchangeInformation - full](examples/Invoice.CurrencyExchangeInformation-full.png)
+
+The same as SVG:
+
+![CurrencyExchangeInformation - full, SVG](examples/Invoice.CurrencyExchangeInformation-full.svg)
 
 `Invoice/Details/ItemList/ListLineItem`, variant `types`:
 
@@ -136,6 +168,8 @@ java -jar xsd-images.jar ebinterface-6.1.xsd -e Invoice/Details/ItemList/ListLin
 
 v0.1.0 - work in progress
 * Initial version: PNG diagrams of element fragments of an XML Schema in the variants `collapsed`, `expanded`, `attributes`, `types` and `full`
+* Added SVG output (`--format svg`)
+* Added the Docker image `phelger/xsd-images` (`docker/Dockerfile`, `docker/build-all.sh`)
 
 ---
 

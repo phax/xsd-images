@@ -14,13 +14,14 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.helger.xsdimages;
+package com.helger.xsdimages.render;
 
 import java.awt.Color;
 import java.awt.Font;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.font.FontRenderContext;
+import java.awt.font.LineMetrics;
 import java.awt.image.BufferedImage;
 
 import org.jspecify.annotations.NonNull;
@@ -111,7 +112,7 @@ public final class DiagramStyle
    * @param g
    *        The graphics to modify. May not be <code>null</code>.
    */
-  static void applyRenderingHints (@NonNull final Graphics2D g)
+  public static void applyRenderingHints (@NonNull final Graphics2D g)
   {
     g.setRenderingHint (RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
     g.setRenderingHint (RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
@@ -156,8 +157,28 @@ public final class DiagramStyle
     return m_aTitleFont;
   }
 
-  double getTextWidth (@NonNull final Font aFont, @NonNull final String sText)
+  /**
+   * @param aFont
+   *        The font. May not be <code>null</code>.
+   * @param sText
+   *        The text. May not be <code>null</code>.
+   * @return The width of the text in the font, as laid out.
+   */
+  public double getTextWidth (@NonNull final Font aFont, @NonNull final String sText)
   {
     return aFont.getStringBounds (sText, m_aFRC).getWidth ();
+  }
+
+  /**
+   * @param aFont
+   *        The font. May not be <code>null</code>.
+   * @param sText
+   *        The text. May not be <code>null</code>.
+   * @return The distance from the vertical centre of a line of text to its baseline.
+   */
+  double getBaselineOffset (@NonNull final Font aFont, @NonNull final String sText)
+  {
+    final LineMetrics aMetrics = aFont.getLineMetrics (sText, m_aFRC);
+    return (aMetrics.getAscent () - aMetrics.getDescent ()) / 2;
   }
 }

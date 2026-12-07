@@ -14,7 +14,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.helger.xsdimages;
+package com.helger.xsdimages.diagram;
 
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
@@ -38,6 +38,8 @@ import com.helger.phoxtrot.xsd.XsdName;
 import com.helger.phoxtrot.xsd.XsdParticleView;
 import com.helger.phoxtrot.xsd.XsdSimpleTypeView;
 import com.helger.phoxtrot.xsd.XsdWildcardView;
+import com.helger.xsdimages.schema.FragmentLocator;
+import com.helger.xsdimages.schema.XsdFragment;
 
 /**
  * Builds the {@link DiagramNode} tree of an {@link XsdFragment} from the phoxtrot schema view. The

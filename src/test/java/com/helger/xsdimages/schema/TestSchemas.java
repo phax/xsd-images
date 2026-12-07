@@ -14,7 +14,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.helger.xsdimages;
+package com.helger.xsdimages.schema;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -22,7 +22,6 @@ import java.nio.file.Path;
 import java.util.List;
 
 import org.jspecify.annotations.NonNull;
-import org.jspecify.annotations.Nullable;
 
 import com.helger.annotation.concurrent.Immutable;
 import com.helger.phoxtrot.xpath.context.EXsdVersion;
@@ -37,16 +36,16 @@ import com.helger.phoxtrot.xsd.XsdSchemaView;
  * @author Philip Helger
  */
 @Immutable
-final class TestSchemas
+public final class TestSchemas
 {
   /** The entry document; imports <code>other.xsd</code>. */
-  static final Path MAIN_XSD = Path.of ("src/test/resources/xsd/main.xsd");
+  public static final Path MAIN_XSD = Path.of ("src/test/resources/xsd/main.xsd");
 
   private TestSchemas ()
   {}
 
   @NonNull
-  static XsdSchemaView compileMain ()
+  public static XsdSchemaView compileMain ()
   {
     try
     {
@@ -59,32 +58,5 @@ final class TestSchemas
     {
       throw new UncheckedIOException (ex);
     }
-  }
-
-  /**
-   * Find the first node with the provided kind and label, depth first.
-   *
-   * @param aNode
-   *        The node to start at.
-   * @param eKind
-   *        The kind to search.
-   * @param sLabel
-   *        The label to search.
-   * @return The node or <code>null</code>.
-   */
-  @Nullable
-  static DiagramNode findRecursive (@NonNull final DiagramNode aNode,
-                                    @NonNull final ENodeKind eKind,
-                                    @NonNull final String sLabel)
-  {
-    if (aNode.getKind () == eKind && aNode.getLabel ().equals (sLabel))
-      return aNode;
-    for (final DiagramNode aChild : aNode.getAllChildren ())
-    {
-      final DiagramNode ret = findRecursive (aChild, eKind, sLabel);
-      if (ret != null)
-        return ret;
-    }
-    return null;
   }
 }

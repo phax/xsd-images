@@ -14,7 +14,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.helger.xsdimages;
+package com.helger.xsdimages.render;
 
 import org.jspecify.annotations.NonNull;
 
@@ -23,6 +23,9 @@ import com.helger.annotation.style.ReturnsMutableCopy;
 import com.helger.base.enforce.ValueEnforcer;
 import com.helger.collection.commons.CommonsArrayList;
 import com.helger.collection.commons.ICommonsList;
+import com.helger.xsdimages.diagram.DiagramBuilder;
+import com.helger.xsdimages.diagram.DiagramNode;
+import com.helger.xsdimages.diagram.ENodeKind;
 
 /**
  * Positions a {@link DiagramNode} tree as a horizontal tree: each node's own block on the left,
@@ -63,7 +66,7 @@ public final class DiagramLayout
     final ICommonsList <String> ret = new CommonsArrayList <> ();
     if (aNode.isRecursive ())
       ret.add ("(recursive)");
-    ret.addAll (aNode.infoLines ());
+    ret.addAll (aNode.getAllInfoLines ());
     return ret;
   }
 
@@ -77,28 +80,28 @@ public final class DiagramLayout
     return ret;
   }
 
-  private void _measureAttributes (@NonNull final DiagramNode aNode)
+  private void _measureAttributes (@NonNull final DiagramNode aNode, @NonNull final NodeGeometry aNodeGeo)
   {
     final double dHeaderWidth = DiagramStyle.BOX_PADDING_X * 2 +
                                 m_aStyle.getTextWidth (m_aStyle.getItalicFont (), aNode.getLabel ()) +
                                 DiagramStyle.EXPANDER_AREA;
     double dWidth = dHeaderWidth;
     double dHeight = DiagramStyle.ATTR_HEADER_HEIGHT;
-    for (final DiagramNode.AttributeRow aRow : aNode.attributeRows ())
+    for (final DiagramNode.AttributeRow aRow : aNode.getAllAttributeRows ())
     {
       dWidth = Math.max (dWidth, DiagramStyle.ATTR_INDENT * 2 + getAttributeRowWidth (aRow));
       dHeight += DiagramStyle.ATTR_ROW_HEIGHT + DiagramStyle.ATTR_ROW_GAP;
     }
-    if (aNode.attributeRows ().isNotEmpty ())
+    if (aNode.hasAttributeRows ())
       dHeight += DiagramStyle.ATTR_INDENT - DiagramStyle.ATTR_ROW_GAP;
-    aNode.m_dBoxWidth = dWidth;
-    aNode.m_dBoxHeight = dHeight;
-    aNode.m_dOwnWidth = dWidth + DiagramStyle.SHADOW_OFFSET;
-    aNode.m_dOwnHeight = dHeight + DiagramStyle.SHADOW_OFFSET;
-    aNode.m_dOwnAnchor = DiagramStyle.ATTR_HEADER_HEIGHT / 2;
+    aNodeGeo.m_dBoxWidth = dWidth;
+    aNodeGeo.m_dBoxHeight = dHeight;
+    aNodeGeo.m_dOwnWidth = dWidth + DiagramStyle.SHADOW_OFFSET;
+    aNodeGeo.m_dOwnHeight = dHeight + DiagramStyle.SHADOW_OFFSET;
+    aNodeGeo.m_dOwnAnchor = DiagramStyle.ATTR_HEADER_HEIGHT / 2;
   }
 
-  private void _measureOwnBlock (@NonNull final DiagramNode aNode)
+  private void _measureOwnBlock (@NonNull final DiagramNode aNode, @NonNull final NodeGeometry aNodeGeo)
   {
     switch (aNode.getKind ())
     {
@@ -111,17 +114,17 @@ public final class DiagramLayout
                                                aNode.getLabel ());
         if (aNode.isExpandable ())
           dWidth += DiagramStyle.EXPANDER_AREA;
-        aNode.m_dBoxWidth = dWidth;
-        aNode.m_dBoxHeight = DiagramStyle.BOX_HEIGHT;
+        aNodeGeo.m_dBoxWidth = dWidth;
+        aNodeGeo.m_dBoxHeight = DiagramStyle.BOX_HEIGHT;
       }
       case COMPOSITOR ->
       {
-        aNode.m_dBoxWidth = DiagramStyle.COMPOSITOR_WIDTH;
-        aNode.m_dBoxHeight = DiagramStyle.COMPOSITOR_HEIGHT;
+        aNodeGeo.m_dBoxWidth = DiagramStyle.COMPOSITOR_WIDTH;
+        aNodeGeo.m_dBoxHeight = DiagramStyle.COMPOSITOR_HEIGHT;
       }
       case ATTRIBUTES ->
       {
-        _measureAttributes (aNode);
+        _measureAttributes (aNode, aNodeGeo);
         return;
       }
       default -> throw new IllegalStateException ("Unexpected node kind " + aNode.getKind ());
@@ -129,8 +132,8 @@ public final class DiagramLayout
 
     // Repeated boxes are drawn twice, slightly offset; others get a shadow
     final double dDecoration = aNode.isRepeating () ? DiagramStyle.REPEAT_OFFSET : DiagramStyle.SHADOW_OFFSET;
-    double dWidth = aNode.m_dBoxWidth + dDecoration;
-    double dHeight = aNode.m_dBoxHeight + dDecoration;
+    double dWidth = aNodeGeo.m_dBoxWidth + dDecoration;
+    double dHeight = aNodeGeo.m_dBoxHeight + dDecoration;
     final String sOccurrence = aNode.getOccurrenceLabel ();
     final ICommonsList <String> aExtraLines = getExtraLines (aNode);
     if (sOccurrence != null || aExtraLines.isNotEmpty ())
@@ -145,16 +148,16 @@ public final class DiagramLayout
       dWidth = Math.max (dWidth, m_aStyle.getTextWidth (m_aStyle.getSmallFont (), sLine));
       dHeight += DiagramStyle.SMALL_LINE_HEIGHT;
     }
-    aNode.m_dOwnWidth = dWidth;
-    aNode.m_dOwnHeight = dHeight;
-    aNode.m_dOwnAnchor = aNode.m_dBoxHeight / 2;
+    aNodeGeo.m_dOwnWidth = dWidth;
+    aNodeGeo.m_dOwnHeight = dHeight;
+    aNodeGeo.m_dOwnAnchor = aNodeGeo.m_dBoxHeight / 2;
   }
 
   static double getFrameTitleHeight (@NonNull final DiagramNode aFrame)
   {
     if (aFrame.getLabel ().isEmpty () && !aFrame.hasInfoLines ())
       return 0;
-    return DiagramStyle.FRAME_TITLE_HEIGHT + aFrame.infoLines ().size () * DiagramStyle.SMALL_LINE_HEIGHT;
+    return DiagramStyle.FRAME_TITLE_HEIGHT + aFrame.getAllInfoLines ().size () * DiagramStyle.SMALL_LINE_HEIGHT;
   }
 
   static double getFramePadding (@NonNull final DiagramNode aFrame)
@@ -163,48 +166,51 @@ public final class DiagramLayout
     return aFrame.getLabel ().isEmpty () ? 0 : DiagramStyle.FRAME_PADDING;
   }
 
-  private void _measureFrame (@NonNull final DiagramNode aFrame)
+  private void _measureFrame (@NonNull final DiagramGeometry aGeo, @NonNull final DiagramNode aFrame)
   {
+    final NodeGeometry aFrameGeo = aGeo.get (aFrame);
     final double dTitle = getFrameTitleHeight (aFrame);
     final double dPadding = getFramePadding (aFrame);
     double dInnerWidth = aFrame.getLabel ().isEmpty () ? 0
                                                        : m_aStyle.getTextWidth (m_aStyle.getTitleFont (), aFrame.getLabel ());
-    for (final String sLine : aFrame.infoLines ())
+    for (final String sLine : aFrame.getAllInfoLines ())
       dInnerWidth = Math.max (dInnerWidth, m_aStyle.getTextWidth (m_aStyle.getSmallFont (), sLine));
     double dInnerHeight = 0;
     double dAnchor = -1;
-    for (final DiagramNode aChild : aFrame.children ())
+    for (final DiagramNode aChild : aFrame.getAllChildren ())
     {
-      _measureRecursive (aChild);
+      _measureRecursive (aGeo, aChild);
+      final NodeGeometry aChildGeo = aGeo.get (aChild);
       if (dInnerHeight > 0)
         dInnerHeight += DiagramStyle.V_GAP * 2;
       // The content model is the main connection point, the attributes only if there is nothing else
       if (dAnchor < 0 || aChild.getKind () == ENodeKind.COMPOSITOR)
-        dAnchor = dTitle + dPadding + dInnerHeight + aChild.m_dAnchor;
-      dInnerHeight += aChild.m_dHeight;
-      dInnerWidth = Math.max (dInnerWidth, aChild.m_dWidth);
+        dAnchor = dTitle + dPadding + dInnerHeight + aChildGeo.m_dAnchor;
+      dInnerHeight += aChildGeo.m_dHeight;
+      dInnerWidth = Math.max (dInnerWidth, aChildGeo.m_dWidth);
     }
-    aFrame.m_dWidth = dInnerWidth + dPadding * 2;
-    aFrame.m_dHeight = dTitle + dInnerHeight + dPadding * 2;
-    aFrame.m_dAnchor = Math.max (dAnchor, 0);
-    aFrame.m_dContentOffsetY = dTitle + dPadding;
+    aFrameGeo.m_dWidth = dInnerWidth + dPadding * 2;
+    aFrameGeo.m_dHeight = dTitle + dInnerHeight + dPadding * 2;
+    aFrameGeo.m_dAnchor = Math.max (dAnchor, 0);
+    aFrameGeo.m_dContentOffsetY = dTitle + dPadding;
   }
 
-  private void _measureRecursive (@NonNull final DiagramNode aNode)
+  private void _measureRecursive (@NonNull final DiagramGeometry aGeo, @NonNull final DiagramNode aNode)
   {
     if (aNode.getKind () == ENodeKind.TYPE_FRAME)
     {
-      _measureFrame (aNode);
+      _measureFrame (aGeo, aNode);
       return;
     }
 
-    _measureOwnBlock (aNode);
+    final NodeGeometry aNodeGeo = aGeo.get (aNode);
+    _measureOwnBlock (aNode, aNodeGeo);
     if (!aNode.hasChildren ())
     {
-      aNode.m_dWidth = aNode.m_dOwnWidth;
-      aNode.m_dHeight = aNode.m_dOwnHeight;
-      aNode.m_dAnchor = aNode.m_dOwnAnchor;
-      aNode.m_dOwnOffsetY = 0;
+      aNodeGeo.m_dWidth = aNodeGeo.m_dOwnWidth;
+      aNodeGeo.m_dHeight = aNodeGeo.m_dOwnHeight;
+      aNodeGeo.m_dAnchor = aNodeGeo.m_dOwnAnchor;
+      aNodeGeo.m_dOwnOffsetY = 0;
       return;
     }
 
@@ -214,86 +220,76 @@ public final class DiagramLayout
     double dFirstAnchor = 0;
     double dLastAnchor = 0;
     boolean bFirst = true;
-    for (final DiagramNode aChild : aNode.children ())
+    for (final DiagramNode aChild : aNode.getAllChildren ())
     {
-      _measureRecursive (aChild);
+      _measureRecursive (aGeo, aChild);
+      final NodeGeometry aChildGeo = aGeo.get (aChild);
       if (!bFirst)
         dColumnHeight += DiagramStyle.V_GAP;
       if (bFirst)
-        dFirstAnchor = aChild.m_dAnchor;
-      dLastAnchor = dColumnHeight + aChild.m_dAnchor;
-      dColumnHeight += aChild.m_dHeight;
-      dColumnWidth = Math.max (dColumnWidth, aChild.m_dWidth);
+        dFirstAnchor = aChildGeo.m_dAnchor;
+      dLastAnchor = dColumnHeight + aChildGeo.m_dAnchor;
+      dColumnHeight += aChildGeo.m_dHeight;
+      dColumnWidth = Math.max (dColumnWidth, aChildGeo.m_dWidth);
       bFirst = false;
     }
     final double dColumnAnchor = (dFirstAnchor + dLastAnchor) / 2;
 
     // Centre the own block on the column, without letting either stick out at the top
-    final double dAnchor = Math.max (aNode.m_dOwnAnchor, dColumnAnchor);
-    aNode.m_dOwnOffsetY = dAnchor - aNode.m_dOwnAnchor;
-    aNode.m_dContentOffsetY = dAnchor - dColumnAnchor;
-    aNode.m_dAnchor = dAnchor;
-    aNode.m_dWidth = aNode.m_dOwnWidth + DiagramStyle.H_GAP + dColumnWidth;
-    aNode.m_dHeight = Math.max (aNode.m_dOwnOffsetY + aNode.m_dOwnHeight, aNode.m_dContentOffsetY + dColumnHeight);
+    final double dAnchor = Math.max (aNodeGeo.m_dOwnAnchor, dColumnAnchor);
+    aNodeGeo.m_dOwnOffsetY = dAnchor - aNodeGeo.m_dOwnAnchor;
+    aNodeGeo.m_dContentOffsetY = dAnchor - dColumnAnchor;
+    aNodeGeo.m_dAnchor = dAnchor;
+    aNodeGeo.m_dWidth = aNodeGeo.m_dOwnWidth + DiagramStyle.H_GAP + dColumnWidth;
+    aNodeGeo.m_dHeight = Math.max (aNodeGeo.m_dOwnOffsetY + aNodeGeo.m_dOwnHeight, aNodeGeo.m_dContentOffsetY + dColumnHeight);
   }
 
-  private static void _placeRecursive (@NonNull final DiagramNode aNode, final double dX, final double dY)
+  private static void _placeRecursive (@NonNull final DiagramGeometry aGeo,
+                                       @NonNull final DiagramNode aNode,
+                                       final double dX,
+                                       final double dY)
   {
-    aNode.m_dX = dX;
-    aNode.m_dY = dY;
+    final NodeGeometry aNodeGeo = aGeo.get (aNode);
+    aNodeGeo.m_dX = dX;
+    aNodeGeo.m_dY = dY;
     if (aNode.getKind () == ENodeKind.TYPE_FRAME)
     {
       final double dPadding = getFramePadding (aNode);
-      double dChildY = dY + aNode.m_dContentOffsetY;
-      for (final DiagramNode aChild : aNode.children ())
+      double dChildY = dY + aNodeGeo.m_dContentOffsetY;
+      for (final DiagramNode aChild : aNode.getAllChildren ())
       {
-        _placeRecursive (aChild, dX + dPadding, dChildY);
-        dChildY += aChild.m_dHeight + DiagramStyle.V_GAP * 2;
+        _placeRecursive (aGeo, aChild, dX + dPadding, dChildY);
+        dChildY += aGeo.get (aChild).m_dHeight + DiagramStyle.V_GAP * 2;
       }
       return;
     }
 
-    aNode.m_dOwnX = dX;
-    aNode.m_dOwnY = dY + aNode.m_dOwnOffsetY;
-    final double dChildX = dX + aNode.m_dOwnWidth + DiagramStyle.H_GAP;
-    double dChildY = dY + aNode.m_dContentOffsetY;
-    for (final DiagramNode aChild : aNode.children ())
+    aNodeGeo.m_dOwnX = dX;
+    aNodeGeo.m_dOwnY = dY + aNodeGeo.m_dOwnOffsetY;
+    final double dChildX = dX + aNodeGeo.m_dOwnWidth + DiagramStyle.H_GAP;
+    double dChildY = dY + aNodeGeo.m_dContentOffsetY;
+    for (final DiagramNode aChild : aNode.getAllChildren ())
     {
-      _placeRecursive (aChild, dChildX, dChildY);
-      dChildY += aChild.m_dHeight + DiagramStyle.V_GAP;
+      _placeRecursive (aGeo, aChild, dChildX, dChildY);
+      dChildY += aGeo.get (aChild).m_dHeight + DiagramStyle.V_GAP;
     }
   }
 
   /**
-   * Measure and position a diagram. The root's subtree starts at (0, 0).
+   * Measure and position a diagram. The root's subtree starts at (0, 0); the margin is added by
+   * {@link DiagramGeometry#getImageWidth()} and {@link DiagramGeometry#getImageHeight()}.
    *
    * @param aRoot
    *        The root node. May not be <code>null</code>.
+   * @return The geometry of all nodes. Never <code>null</code>.
    */
-  public void layout (@NonNull final DiagramNode aRoot)
+  @NonNull
+  public DiagramGeometry layout (@NonNull final DiagramNode aRoot)
   {
     ValueEnforcer.notNull (aRoot, "Root");
-    _measureRecursive (aRoot);
-    _placeRecursive (aRoot, 0, 0);
-  }
-
-  /**
-   * @param aRoot
-   *        A laid out root node. May not be <code>null</code>.
-   * @return The width of the diagram.
-   */
-  public static double getWidth (@NonNull final DiagramNode aRoot)
-  {
-    return aRoot.m_dWidth;
-  }
-
-  /**
-   * @param aRoot
-   *        A laid out root node. May not be <code>null</code>.
-   * @return The height of the diagram.
-   */
-  public static double getHeight (@NonNull final DiagramNode aRoot)
-  {
-    return aRoot.m_dHeight;
+    final DiagramGeometry ret = new DiagramGeometry (aRoot);
+    _measureRecursive (ret, aRoot);
+    _placeRecursive (ret, aRoot, 0, 0);
+    return ret;
   }
 }

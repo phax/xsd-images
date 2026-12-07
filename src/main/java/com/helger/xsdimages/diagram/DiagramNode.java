@@ -14,7 +14,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.helger.xsdimages;
+package com.helger.xsdimages.diagram;
 
 import java.util.List;
 
@@ -30,9 +30,9 @@ import com.helger.phoxtrot.xsd.EXsdCompositor;
 import com.helger.phoxtrot.xsd.XsdConstants;
 
 /**
- * One node of a diagram, independent of the schema model. Created by {@link DiagramBuilder},
- * positioned by {@link DiagramLayout} (the package private layout fields) and drawn by
- * {@link DiagramRenderer}.
+ * One node of a diagram, independent of the schema model and of any layout. Created by
+ * {@link DiagramBuilder}; the package <code>com.helger.xsdimages.render</code> lays it out and draws
+ * it.
  *
  * @author Philip Helger
  */
@@ -67,24 +67,6 @@ public final class DiagramNode
   private boolean m_bAbstract;
   private boolean m_bExpandable;
   private boolean m_bRecursive;
-
-  // Layout, set by DiagramLayout. The own block is the box plus the labels below it, the anchor is
-  // the vertical centre of the box (where connectors attach), relative to the block or subtree top.
-  double m_dBoxWidth;
-  double m_dBoxHeight;
-  double m_dOwnWidth;
-  double m_dOwnHeight;
-  double m_dOwnAnchor;
-  double m_dWidth;
-  double m_dHeight;
-  double m_dAnchor;
-  double m_dOwnOffsetY;
-  double m_dContentOffsetY;
-  // Absolute positions, set by DiagramLayout
-  double m_dX;
-  double m_dY;
-  double m_dOwnX;
-  double m_dOwnY;
 
   /**
    * Constructor.
@@ -161,15 +143,12 @@ public final class DiagramNode
     return m_aInfoLines.getClone ();
   }
 
-  boolean hasInfoLines ()
+  /**
+   * @return <code>true</code> if the node has at least one info line.
+   */
+  public boolean hasInfoLines ()
   {
     return m_aInfoLines.isNotEmpty ();
-  }
-
-  @NonNull
-  ICommonsList <String> infoLines ()
-  {
-    return m_aInfoLines;
   }
 
   @NonNull
@@ -184,12 +163,6 @@ public final class DiagramNode
   public ICommonsList <DiagramNode> getAllChildren ()
   {
     return m_aChildren.getClone ();
-  }
-
-  @NonNull
-  ICommonsList <DiagramNode> children ()
-  {
-    return m_aChildren;
   }
 
   public boolean hasChildren ()
@@ -212,10 +185,12 @@ public final class DiagramNode
     return m_aAttributeRows.getClone ();
   }
 
-  @NonNull
-  ICommonsList <AttributeRow> attributeRows ()
+  /**
+   * @return <code>true</code> if the node lists at least one attribute.
+   */
+  public boolean hasAttributeRows ()
   {
-    return m_aAttributeRows;
+    return m_aAttributeRows.isNotEmpty ();
   }
 
   @NonNull

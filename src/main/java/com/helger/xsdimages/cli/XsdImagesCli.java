@@ -14,7 +14,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.helger.xsdimages;
+package com.helger.xsdimages.cli;
 
 import java.awt.Color;
 import java.io.File;
@@ -41,16 +41,27 @@ import com.helger.phoxtrot.xsd.XsdInvalidException;
 import com.helger.phoxtrot.xsd.XsdSchema;
 import com.helger.phoxtrot.xsd.XsdSchemaView;
 import com.helger.phoxtrot.xsd.XsdUnsupportedException;
+import com.helger.xsdimages.XsdImagesVersion;
+import com.helger.xsdimages.diagram.DiagramBuilder;
+import com.helger.xsdimages.diagram.DiagramNode;
+import com.helger.xsdimages.diagram.EDiagramVariant;
+import com.helger.xsdimages.render.DiagramRenderer;
+import com.helger.xsdimages.render.DiagramStyle;
+import com.helger.xsdimages.render.EImageFormat;
+import com.helger.xsdimages.render.png.PngDiagramWriter;
+import com.helger.xsdimages.render.svg.SvgDiagramWriter;
+import com.helger.xsdimages.schema.FragmentLocator;
+import com.helger.xsdimages.schema.XsdFragment;
 
-import picocli.CommandLine;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Model.CommandSpec;
 import picocli.CommandLine.Option;
 import picocli.CommandLine.Parameters;
 import picocli.CommandLine.Spec;
+import picocli.CommandLine;
 
 /**
- * Command line client: renders PNG diagrams of XML Schema element fragments.
+ * Command line client: renders PNG or SVG diagrams of XML Schema element fragments.
  *
  * @author Philip Helger
  */
@@ -58,7 +69,7 @@ import picocli.CommandLine.Spec;
           mixinStandardHelpOptions = true,
           versionProvider = XsdImagesCli.VersionProvider.class,
           sortOptions = false,
-          description = "Render PNG diagrams of XML Schema element fragments. The first XSD file is the entry document, " +
+          description = "Render PNG or SVG diagrams of XML Schema element fragments. The first XSD file is the entry document, " +
                         "xs:import and xs:include are followed for local files.")
 @NotThreadSafe
 public final class XsdImagesCli implements Callable <Integer>
@@ -115,6 +126,12 @@ public final class XsdImagesCli implements Callable <Integer>
                          "Comma separated or repeatable. Default: collapsed,expanded,attributes,types.")
   List <String> m_aVariants = new CommonsArrayList <> ();
 
+  @Option (names = { "-f", "--format" },
+           paramLabel = "FORMAT",
+           split = ",",
+           description = "Image formats: png, svg. Comma separated or repeatable. Default: png.")
+  List <String> m_aFormats = new CommonsArrayList <> ();
+
   @Option (names = { "-d", "--depth" },
            paramLabel = "N",
            description = "Number of element levels the expanded and full variants show expanded. Default: " +
@@ -124,12 +141,14 @@ public final class XsdImagesCli implements Callable <Integer>
 
   @Option (names = { "-o", "--output-dir" },
            paramLabel = "DIR",
-           description = "Directory to write the PNG files to; created if missing. Default: current directory.")
+           description = "Directory to write the image files to; created if missing. Default: current directory.")
   File m_aOutputDir = new File (".");
 
   @Option (names = { "-s", "--scale" },
            paramLabel = "FACTOR",
-           description = "Scale factor of the images. Default: " + DEFAULT_SCALE + ".")
+           description = "Scale factor of the PNG images; SVG images have their natural size. Default: " +
+                         DEFAULT_SCALE +
+                         ".")
   float m_fScale = DEFAULT_SCALE;
 
   @Option (names = "--background",
@@ -150,13 +169,17 @@ public final class XsdImagesCli implements Callable <Integer>
     return EXIT_USAGE;
   }
 
+  /**
+   * @return The base name, with a numeric suffix if it was already used. The file extension is
+   *         appended per format.
+   */
   @NonNull
-  private static String _getUniqueFileName (@NonNull final ICommonsSet <String> aUsed, @NonNull final String sBase)
+  private static String _getUniqueBaseName (@NonNull final ICommonsSet <String> aUsed, @NonNull final String sBase)
   {
-    String ret = sBase + ".png";
+    String ret = sBase;
     int n = 2;
     while (!aUsed.add (ret))
-      ret = sBase + "-" + n++ + ".png";
+      ret = sBase + "-" + n++;
     return ret;
   }
 
@@ -178,6 +201,16 @@ public final class XsdImagesCli implements Callable <Integer>
     }
     if (aVariants.isEmpty ())
       aVariants.addAll (EDiagramVariant.COLLAPSED, EDiagramVariant.EXPANDED, EDiagramVariant.ATTRIBUTES, EDiagramVariant.TYPES);
+    final ICommonsOrderedSet <EImageFormat> aFormats = new CommonsLinkedHashSet <> ();
+    for (final String sFormat : m_aFormats)
+    {
+      final EImageFormat eFormat = EImageFormat.getFromIDOrNull (sFormat.trim ());
+      if (eFormat == null)
+        return Integer.valueOf (_usage ("Unknown format '" + sFormat + "'"));
+      aFormats.add (eFormat);
+    }
+    if (aFormats.isEmpty ())
+      aFormats.add (EImageFormat.PNG);
     if (m_nDepth < 1)
       return Integer.valueOf (_usage ("The depth must be at least 1"));
     if (!(m_fScale > 0 && m_fScale <= 10))
@@ -244,16 +277,26 @@ public final class XsdImagesCli implements Callable <Integer>
     // Render
     Files.createDirectories (m_aOutputDir.toPath ());
     final DiagramRenderer aRenderer = new DiagramRenderer (new DiagramStyle (aBackground));
+    final PngDiagramWriter aPngWriter = new PngDiagramWriter (aRenderer);
+    final SvgDiagramWriter aSvgWriter = new SvgDiagramWriter (aRenderer);
     final ICommonsSet <String> aUsedNames = new CommonsHashSet <> ();
     for (final XsdFragment aFragment : aFragments)
       for (final EDiagramVariant eVariant : aVariants)
       {
         final DiagramBuilder aBuilder = new DiagramBuilder (aLocator, eVariant.getOptions (m_nDepth));
         final DiagramNode aRoot = aBuilder.build (aFragment);
-        final File aFile = new File (m_aOutputDir,
-                                     _getUniqueFileName (aUsedNames, aFragment.getFileNameBase () + "-" + eVariant.getID ()));
-        aRenderer.writePng (aRoot, m_fScale, aFile);
-        aOut.println ("Wrote " + aFile.getPath ());
+        final String sBaseName = _getUniqueBaseName (aUsedNames,
+                                                     aFragment.getFileNameBase () + "-" + eVariant.getID ());
+        for (final EImageFormat eFormat : aFormats)
+        {
+          final File aFile = new File (m_aOutputDir, sBaseName + "." + eFormat.getFileExtension ());
+          switch (eFormat)
+          {
+            case PNG -> aPngWriter.write (aRoot, m_fScale, aFile);
+            case SVG -> aSvgWriter.write (aRoot, aFile);
+          }
+          aOut.println ("Wrote " + aFile.getPath ());
+        }
       }
     aOut.flush ();
     return Integer.valueOf (EXIT_OK);

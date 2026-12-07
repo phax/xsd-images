@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="917.27" height="500" viewBox="0 0 917.27 500">
+  <rect width="917.27" height="500" fill="#e6f0fa" />
+  <g transform="translate(16,16)">
+    <path d="M223.04 222 L240.04 222" fill="none" stroke="#000000" stroke-linecap="square" />
+    <path d="M240.04 222 L240.04 222 L265.04 222" fill="none" stroke="#000000" stroke-linecap="square" />
+    <path d="M2 213 L225.04 213 L225.04 235 L2 235 L2 213 Z" fill="#a9b8c8" />
+    <path d="M0 211 L223.04 211 L223.04 233 L0 233 L0 211 Z" fill="#ffffff" />
+    <path d="M0 211 L223.04 211 L223.04 233 L0 233 L0 211 Z" fill="none" stroke="#000000" stroke-dasharray="3 2" />
+    <path d="M3 230 L8 225" fill="none" stroke="#000000" stroke-linecap="square" />
+    <path d="M8 225 L4.5 225.5 L7.5 228.5 Z" fill="#000000" />
+    <text x="16" y="226.54" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#000000" textLength="187.04" lengthAdjust="spacingAndGlyphs">CurrencyExchangeInformation</text>
+    <path d="M211.54 217.5 L220.54 217.5 L220.54 226.5 L211.54 226.5 L211.54 217.5 Z" fill="#ffffff" />
+    <path d="M211.54 217.5 L220.54 217.5 L220.54 226.5 L211.54 226.5 L211.54 217.5 Z" fill="none" stroke="#000000" stroke-linecap="square" />
+    <path d="M213.54 222 L218.54 222" fill="none" stroke="#000000" stroke-linecap="square" />
+    <text x="0" y="246.78" font-family="Arial, Helvetica, sans-serif" font-size="10" fill="#4a5560" textLength="197.26" lengthAdjust="spacingAndGlyphs">type: CurrencyExchangeInformationType</text>
+    <path d="M255.04 0 L885.27 0 L885.27 468 L255.04 468 L255.04 0 Z" fill="none" stroke="#7f93a8" stroke-dasharray="6 4" />
+    <text x="260.04" y="14.16" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="bold" fill="#5d7086" textLength="199.19" lengthAdjust="spacingAndGlyphs">CurrencyExchangeInformationType</text>
+    <path d="M307.04 222 L324.04 222" fill="none" stroke="#000000" stroke-linecap="square" />
+    <path d="M324.04 222 L324.04 177 L339.04 177" fill="none" stroke="#000000" stroke-dasharray="3 2" />
+    <path d="M324.04 222 L324.04 223 L339.04 223" fill="none" stroke="#000000" stroke-dasharray="3 2" />
+    <path d="M324.04 222 L324.04 407 L339.04 407" fill="none" stroke="#000000" stroke-dasharray="3 2" />
+    <path d="M324.04 222 L324.04 37 L339.04 37" fill="none" stroke="#000000" stroke-linecap="square" />
+    <path d="M324.04 222 L324.04 107 L339.04 107" fill="none" stroke="#000000" stroke-linecap="square" />
+    <path d="M272.04 214 L304.04 214 L309.04 219 L309.04 229 L304.04 234 L272.04 234 L267.04 229 L267.04 219 Z" fill="#a9b8c8" />
+    <path d="M270.04 212 L302.04 212 L307.04 217 L307.04 227 L302.04 232 L270.04 232 L265.04 227 L265.04 217 Z" fill="#ffffff" />
+    <path d="M270.04 212 L302.04 212 L307.04 217 L307.04 227 L302.04 232 L270.04 232 L265.04 227 L265.04 217 Z" fill="none" stroke="#000000" stroke-linecap="square" />
+    <path d="M271.04 222 L301.04 222" fill="none" stroke="#000000" stroke-linecap="square" />
+    <path d="M281.29 222 C281.29 223.24 280.28 224.25 279.04 224.25 C277.79 224.25 276.79 223.24 276.79 222 C276.79 220.76 277.79 219.75 279.04 219.75 C280.28 219.75 281.29 220.76 281.29 222 Z" fill="#000000" />
+    <path d="M288.29 222 C288.29 223.24 287.28 224.25 286.04 224.25 C284.79 224.25 283.79 223.24 283.79 222 C283.79 220.76 284.79 219.75 286.04 219.75 C287.28 219.75 288.29 220.76 288.29 222 Z" fill="#000000" />
+    <path d="M295.29 222 C295.29 223.24 294.28 224.25 293.04 224.25 C291.79 224.25 290.79 223.24 290.79 222 C290.79 220.76 291.79 219.75 293.04 219.75 C294.28 219.75 295.29 220.76 295.29 222 Z" fill="#000000" />
+    <path d="M341.04 28 L418.67 28 L418.67 50 L341.04 50 L341.04 28 Z" fill="#a9b8c8" />
+    <path d="M339.04 26 L416.67 26 L416.67 48 L339.04 48 L339.04 26 Z" fill="#ffffff" />
+    <path d="M339.04 26 L416.67 26 L416.67 48 L339.04 48 L339.04 26 Z" fill="none" stroke="#000000" stroke-linecap="square" />
+    <path d="M342.04 29.5 L347.04 29.5" fill="none" stroke="#000000" stroke-linecap="square" />
+    <path d="M342.04 31.5 L347.04 31.5" fill="none" stroke="#000000" stroke-linecap="square" />
+    <path d="M342.04 33.5 L347.04 33.5" fill="none" stroke="#000000" stroke-linecap="square" />
+    <path d="M342.04 45 L347.04 40" fill="none" stroke="#000000" stroke-linecap="square" />
+    <path d="M347.04 40 L343.54 40.5 L346.54 43.5 Z" fill="#000000" />
+    <text x="355.04" y="41.54" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#000000" textLength="55.63" lengthAdjust="spacingAndGlyphs">Currency</text>
+    <text x="339.04" y="61.78" font-family="Arial, Helvetica, sans-serif" font-size="10" fill="#4a5560" textLength="94" lengthAdjust="spacingAndGlyphs">type: CurrencyType</text>
+    <text x="339.04" y="73.78" font-family="Arial, Helvetica, sans-serif" font-size="10" fill="#4a5560" textLength="70.71" lengthAdjust="spacingAndGlyphs">base: xs:token</text>
+    <text x="339.04" y="85.78" font-family="Arial, Helvetica, sans-serif" font-size="10" fill="#4a5560" textLength="131.31" lengthAdjust="spacingAndGlyphs">minLength 3, maxLength 3</text>
+    <path d="M341.04 98 L448.71 98 L448.71 120 L341.04 120 L341.04 98 Z" fill="#a9b8c8" />
+    <path d="M339.04 96 L446.71 96 L446.71 118 L339.04 118 L339.04 96 Z" fill="#ffffff" />
+    <path d="M339.04 96 L446.71 96 L446.71 118 L339.04 118 L339.04 96 Z" fill="none" stroke="#000000" stroke-linecap="square" />
+    <path d="M342.04 99.5 L347.04 99.5" fill="none" stroke="#000000" stroke-linecap="square" />
+    <path d="M342.04 101.5 L347.04 101.5" fill="none" stroke="#000000" stroke-linecap="square" />
+    <path d="M342.04 103.5 L347.04 103.5" fill="none" stroke="#000000" stroke-linecap="square" />
+    <path d="M342.04 115 L347.04 110" fill="none" stroke="#000000" stroke-linecap="square" />
+    <path d="M347.04 110 L343.54 110.5 L346.54 113.5 Z" fill="#000000" />
+    <text x="355.04" y="111.54" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#000000" textLength="85.68" lengthAdjust="spacingAndGlyphs">ExchangeRate</text>
+    <text x="339.04" y="131.78" font-family="Arial, Helvetica, sans-serif" font-size="10" fill="#4a5560" textLength="118.14" lengthAdjust="spacingAndGlyphs">type: ExchangeRateType</text>
+    <text x="339.04" y="143.78" font-family="Arial, Helvetica, sans-serif" font-size="10" fill="#4a5560" textLength="80.83" lengthAdjust="spacingAndGlyphs">base: xs:decimal</text>
+    <text x="339.04" y="155.78" font-family="Arial, Helvetica, sans-serif" font-size="10" fill="#4a5560" textLength="147.74" lengthAdjust="spacingAndGlyphs">totalDigits 17, fractionDigits 8</text>
+    <path d="M341.04 168 L477.18 168 L477.18 190 L341.04 190 L341.04 168 Z" fill="#a9b8c8" />
+    <path d="M339.04 166 L475.18 166 L475.18 188 L339.04 188 L339.04 166 Z" fill="#ffffff" />
+    <path d="M339.04 166 L475.18 166 L475.18 188 L339.04 188 L339.04 166 Z" fill="none" stroke="#000000" stroke-dasharray="3 2" />
+    <path d="M342.04 169.5 L347.04 169.5" fill="none" stroke="#000000" stroke-linecap="square" />
+    <path d="M342.04 171.5 L347.04 171.5" fill="none" stroke="#000000" stroke-linecap="square" />
+    <path d="M342.04 173.5 L347.04 173.5" fill="none" stroke="#000000" stroke-linecap="square" />
+    <path d="M342.04 185 L347.04 180" fill="none" stroke="#000000" stroke-linecap="square" />
+    <path d="M347.04 180 L343.54 180.5 L346.54 183.5 Z" fill="#000000" />
+    <text x="355.04" y="181.54" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#000000" textLength="114.14" lengthAdjust="spacingAndGlyphs">ExchangeRateDate</text>
+    <text x="339.04" y="201.78" font-family="Arial, Helvetica, sans-serif" font-size="10" fill="#4a5560" textLength="62.68" lengthAdjust="spacingAndGlyphs">type: xs:date</text>
+    <path d="M341.04 214 L422.3 214 L422.3 236 L341.04 236 L341.04 214 Z" fill="#a9b8c8" />
+    <path d="M339.04 212 L420.3 212 L420.3 234 L339.04 234 L339.04 212 Z" fill="#ffffff" />
+    <path d="M339.04 212 L420.3 212 L420.3 234 L339.04 234 L339.04 212 Z" fill="none" stroke="#000000" stroke-dasharray="3 2" />
+    <path d="M342.04 215.5 L347.04 215.5" fill="none" stroke="#000000" stroke-linecap="square" />
+    <path d="M342.04 217.5 L347.04 217.5" fill="none" stroke="#000000" stroke-linecap="square" />
+    <path d="M342.04 219.5 L347.04 219.5" fill="none" stroke="#000000" stroke-linecap="square" />
+    <path d="M342.04 231 L347.04 226" fill="none" stroke="#000000" stroke-linecap="square" />
+    <path d="M347.04 226 L343.54 226.5 L346.54 229.5 Z" fill="#000000" />
+    <text x="355.04" y="227.54" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#000000" textLength="59.26" lengthAdjust="spacingAndGlyphs">Comment</text>
+    <text x="339.04" y="247.78" font-family="Arial, Helvetica, sans-serif" font-size="10" fill="#4a5560" textLength="69.81" lengthAdjust="spacingAndGlyphs">type: xs:string</text>
+    <path d="M435.34 407 L452.34 407" fill="none" stroke="#000000" stroke-linecap="square" />
+    <path d="M452.34 407 L452.34 407 L477.34 407" fill="none" stroke="#000000" stroke-linecap="square" />
+    <path d="M341.04 398 L437.34 398 L437.34 420 L341.04 420 L341.04 398 Z" fill="#a9b8c8" />
+    <path d="M339.04 396 L435.34 396 L435.34 418 L339.04 418 L339.04 396 Z" fill="#ffffff" />
+    <path d="M339.04 396 L435.34 396 L435.34 418 L339.04 418 L339.04 396 Z" fill="none" stroke="#000000" stroke-dasharray="3 2" />
+    <path d="M342.04 415 L347.04 410" fill="none" stroke="#000000" stroke-linecap="square" />
+    <path d="M347.04 410 L343.54 410.5 L346.54 413.5 Z" fill="#000000" />
+    <text x="355.04" y="411.54" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#000000" textLength="60.3" lengthAdjust="spacingAndGlyphs">Extension</text>
+    <path d="M423.84 402.5 L432.84 402.5 L432.84 411.5 L423.84 411.5 L423.84 402.5 Z" fill="#ffffff" />
+    <path d="M423.84 402.5 L432.84 402.5 L432.84 411.5 L423.84 411.5 L423.84 402.5 Z" fill="none" stroke="#000000" stroke-linecap="square" />
+    <path d="M425.84 407 L430.84 407" fill="none" stroke="#000000" stroke-linecap="square" />
+    <text x="339.04" y="431.78" font-family="Arial, Helvetica, sans-serif" font-size="10" fill="#4a5560" textLength="97.98" lengthAdjust="spacingAndGlyphs">type: ExtensionType</text>
+    <path d="M467.34 258 L875.27 258 L875.27 458 L467.34 458 L467.34 258 Z" fill="none" stroke="#7f93a8" stroke-dasharray="6 4" />
+    <text x="472.34" y="272.16" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="bold" fill="#5d7086" textLength="83.02" lengthAdjust="spacingAndGlyphs">ExtensionType</text>
+    <path d="M519.34 407 L536.34 407" fill="none" stroke="#000000" stroke-linecap="square" />
+    <path d="M536.34 407 L536.34 407 L551.34 407" fill="none" stroke="#000000" stroke-linecap="square" />
+    <path d="M484.34 399 L516.34 399 L521.34 404 L521.34 414 L516.34 419 L484.34 419 L479.34 414 L479.34 404 Z" fill="#a9b8c8" />
+    <path d="M482.34 397 L514.34 397 L519.34 402 L519.34 412 L514.34 417 L482.34 417 L477.34 412 L477.34 402 Z" fill="#ffffff" />
+    <path d="M482.34 397 L514.34 397 L519.34 402 L519.34 412 L514.34 417 L482.34 417 L477.34 412 L477.34 402 Z" fill="none" stroke="#000000" stroke-linecap="square" />
+    <path d="M483.34 407 L513.34 407" fill="none" stroke="#000000" stroke-linecap="square" />
+    <path d="M493.59 407 C493.59 408.24 492.58 409.25 491.34 409.25 C490.1 409.25 489.09 408.24 489.09 407 C489.09 405.76 490.1 404.75 491.34 404.75 C492.58 404.75 493.59 405.76 493.59 407 Z" fill="#000000" />
+    <path d="M500.59 407 C500.59 408.24 499.58 409.25 498.34 409.25 C497.1 409.25 496.09 408.24 496.09 407 C496.09 405.76 497.1 404.75 498.34 404.75 C499.58 404.75 500.59 405.76 500.59 407 Z" fill="#000000" />
+    <path d="M507.59 407 C507.59 408.24 506.58 409.25 505.34 409.25 C504.1 409.25 503.09 408.24 503.09 407 C503.09 405.76 504.1 404.75 505.34 404.75 C506.58 404.75 507.59 405.76 507.59 407 Z" fill="#000000" />
+    <path d="M634.72 407 L654.35 407" fill="none" stroke="#000000" stroke-linecap="square" />
+    <path d="M654.35 407 L654.35 320 L679.35 320" fill="none" stroke="#000000" stroke-dasharray="3 2" />
+    <path d="M654.35 407 L654.35 407 L679.35 407" fill="none" stroke="#000000" stroke-linecap="square" />
+    <path d="M555.34 400 L638.72 400 L638.72 422 L555.34 422 L555.34 400 Z" fill="#ffffff" />
+    <path d="M555.34 400 L638.72 400 L638.72 422 L555.34 422 L555.34 400 Z" fill="none" stroke="#000000" stroke-linecap="square" />
+    <path d="M551.34 396 L634.72 396 L634.72 418 L551.34 418 L551.34 396 Z" fill="#ffffff" />
+    <path d="M551.34 396 L634.72 396 L634.72 418 L551.34 418 L551.34 396 Z" fill="none" stroke="#000000" stroke-linecap="square" />
+    <path d="M554.34 415 L559.34 410" fill="none" stroke="#000000" stroke-linecap="square" />
+    <path d="M559.34 410 L555.84 410.5 L558.84 413.5 Z" fill="#000000" />
+    <text x="567.34" y="411.54" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#000000" textLength="47.38" lengthAdjust="spacingAndGlyphs">Custom</text>
+    <path d="M623.22 402.5 L632.22 402.5 L632.22 411.5 L623.22 411.5 L623.22 402.5 Z" fill="#ffffff" />
+    <path d="M623.22 402.5 L632.22 402.5 L632.22 411.5 L623.22 411.5 L623.22 402.5 Z" fill="none" stroke="#000000" stroke-linecap="square" />
+    <path d="M625.22 407 L630.22 407" fill="none" stroke="#000000" stroke-linecap="square" />
+    <text x="616.67" y="433.78" font-family="Arial, Helvetica, sans-serif" font-size="10" fill="#000000" textLength="22.05" lengthAdjust="spacingAndGlyphs">1..∞</text>
+    <text x="551.34" y="445.78" font-family="Arial, Helvetica, sans-serif" font-size="10" fill="#4a5560" textLength="88.01" lengthAdjust="spacingAndGlyphs">type: CustomType</text>
+    <path d="M669.35 284 L865.27 284 L865.27 444 L669.35 444 L669.35 284 Z" fill="none" stroke="#7f93a8" stroke-dasharray="6 4" />
+    <text x="674.35" y="298.16" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="bold" fill="#5d7086" textLength="71.17" lengthAdjust="spacingAndGlyphs">CustomType</text>
+    <path d="M681.35 312 L794.96 312 L794.96 380 L681.35 380 L681.35 312 Z" fill="#a9b8c8" />
+    <path d="M679.35 310 L792.96 310 L792.96 378 L679.35 378 L679.35 310 Z" fill="#ffffff" />
+    <path d="M679.35 310 L792.96 310 L792.96 378 L679.35 378 L679.35 310 Z" fill="none" stroke="#000000" stroke-linecap="square" />
+    <text x="685.35" y="324.54" font-family="Arial, Helvetica, sans-serif" font-size="12" font-style="italic" fill="#000000" textLength="56.27" lengthAdjust="spacingAndGlyphs">attributes</text>
+    <path d="M781.46 315.5 L790.46 315.5 L790.46 324.5 L781.46 324.5 L781.46 315.5 Z" fill="#ffffff" />
+    <path d="M781.46 315.5 L790.46 315.5 L790.46 324.5 L781.46 324.5 L781.46 315.5 Z" fill="none" stroke="#000000" stroke-linecap="square" />
+    <path d="M783.46 320 L788.46 320" fill="none" stroke="#000000" stroke-linecap="square" />
+    <path d="M687.35 330 L763.5 330 L763.5 348 L687.35 348 L687.35 330 Z" fill="#ffffff" />
+    <path d="M687.35 330 L763.5 330 L763.5 348 L687.35 348 L687.35 330 Z" fill="none" stroke="#000000" stroke-linecap="square" />
+    <text x="693.35" y="343.54" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#000000" textLength="13.49" lengthAdjust="spacingAndGlyphs">ID</text>
+    <text x="714.85" y="342.78" font-family="Arial, Helvetica, sans-serif" font-size="10" fill="#4a5560" textLength="42.66" lengthAdjust="spacingAndGlyphs">xs:string</text>
+    <path d="M687.35 352 L784.96 352 L784.96 370 L687.35 370 L687.35 352 Z" fill="#ffffff" />
+    <path d="M687.35 352 L784.96 352 L784.96 370 L687.35 370 L687.35 352 Z" fill="none" stroke="#000000" stroke-dasharray="3 2" />
+    <text x="693.35" y="365.54" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#000000" textLength="34.95" lengthAdjust="spacingAndGlyphs">Name</text>
+    <text x="736.3" y="364.78" font-family="Arial, Helvetica, sans-serif" font-size="10" fill="#4a5560" textLength="42.66" lengthAdjust="spacingAndGlyphs">xs:string</text>
+    <path d="M721.35 407 L738.35 407" fill="none" stroke="#000000" stroke-linecap="square" />
+    <path d="M738.35 407 L738.35 407 L753.35 407" fill="none" stroke="#000000" stroke-linecap="square" />
+    <path d="M686.35 399 L718.35 399 L723.35 404 L723.35 414 L718.35 419 L686.35 419 L681.35 414 L681.35 404 Z" fill="#a9b8c8" />
+    <path d="M684.35 397 L716.35 397 L721.35 402 L721.35 412 L716.35 417 L684.35 417 L679.35 412 L679.35 402 Z" fill="#ffffff" />
+    <path d="M684.35 397 L716.35 397 L721.35 402 L721.35 412 L716.35 417 L684.35 417 L679.35 412 L679.35 402 Z" fill="none" stroke="#000000" stroke-linecap="square" />
+    <path d="M685.35 407 L715.35 407" fill="none" stroke="#000000" stroke-linecap="square" />
+    <path d="M695.6 407 C695.6 408.24 694.6 409.25 693.35 409.25 C692.11 409.25 691.1 408.24 691.1 407 C691.1 405.76 692.11 404.75 693.35 404.75 C694.6 404.75 695.6 405.76 695.6 407 Z" fill="#000000" />
+    <path d="M702.6 407 C702.6 408.24 701.6 409.25 700.35 409.25 C699.11 409.25 698.1 408.24 698.1 407 C698.1 405.76 699.11 404.75 700.35 404.75 C701.6 404.75 702.6 405.76 702.6 407 Z" fill="#000000" />
+    <path d="M709.6 407 C709.6 408.24 708.6 409.25 707.35 409.25 C706.11 409.25 705.1 408.24 705.1 407 C705.1 405.76 706.11 404.75 707.35 404.75 C708.6 404.75 709.6 405.76 709.6 407 Z" fill="#000000" />
+    <path d="M755.35 398 L801.5 398 L801.5 420 L755.35 420 L755.35 398 Z" fill="#a9b8c8" />
+    <path d="M753.35 396 L799.5 396 L799.5 418 L753.35 418 L753.35 396 Z" fill="#ffffff" />
+    <path d="M753.35 396 L799.5 396 L799.5 418 L753.35 418 L753.35 396 Z" fill="none" stroke="#000000" stroke-linecap="square" />
+    <text x="769.35" y="411.54" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#000000" textLength="24.14" lengthAdjust="spacingAndGlyphs">any </text>
+    <text x="753.35" y="431.78" font-family="Arial, Helvetica, sans-serif" font-size="10" fill="#4a5560" textLength="101.91" lengthAdjust="spacingAndGlyphs">processContents: lax</text>
+  </g>
+</svg>
