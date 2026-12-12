@@ -63,7 +63,7 @@
 
   <properties>
     <java.version>21</java.version>
-    <phoxtrot.version>0.6.0</phoxtrot.version>
+    <phoxtrot.version>0.6.1</phoxtrot.version>
     <picocli.version>4.7.7</picocli.version>
   </properties>
 
@@ -72,7 +72,7 @@
       <dependency>
         <groupId>com.helger.commons</groupId>
         <artifactId>ph-commons-bom</artifactId>
-        <version>12.9.1</version>
+        <version>12.9.2</version>
         <type>pom</type>
         <scope>import</scope>
       </dependency>
