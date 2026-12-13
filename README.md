@@ -1,5 +1,12 @@
 # xsd-images
 
+<!-- ph-badge-start -->
+[![Sonatype Central](https://maven-badges.sml.io/sonatype-central/com.helger/xsd-images/badge.svg)](https://maven-badges.sml.io/sonatype-central/com.helger/xsd-images/)
+[![javadoc](https://javadoc.io/badge2/com.helger/xsd-images/javadoc.svg)](https://javadoc.io/doc/com.helger/xsd-images)
+
+> If this project saved you some time or made your day a little easier, a star would mean a lot — it helps others find it too.
+<!-- ph-badge-end -->
+
 Command line tool that renders PNG or SVG diagrams of XML Schema element and type fragments, in the style
 of the XMLSpy schema diagrams used in specification documents (e.g. the ebInterface documentation).
 
