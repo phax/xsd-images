@@ -16,12 +16,8 @@
  */
 package com.helger.xsdimages;
 
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.UncheckedIOException;
-import java.util.Properties;
-
 import com.helger.annotation.concurrent.Immutable;
+import com.helger.base.version.BuildVersionInfo;
 
 /**
  * The version of this project, read from the Maven filtered <code>xsd-images-version.properties</code>.
@@ -31,9 +27,6 @@ import com.helger.annotation.concurrent.Immutable;
 @Immutable
 public final class XsdImagesVersion
 {
-  /** The fallback if the properties file is missing (e.g. when running from an IDE without filtering). */
-  private static final String UNKNOWN = "undefined";
-
   /** The project version, e.g. <code>1.0.0-SNAPSHOT</code>. */
   public static final String BUILD_VERSION;
   /** The build timestamp. */
@@ -41,18 +34,10 @@ public final class XsdImagesVersion
 
   static
   {
-    final Properties aProps = new Properties ();
-    try (final InputStream aIS = XsdImagesVersion.class.getResourceAsStream ("/xsd-images-version.properties"))
-    {
-      if (aIS != null)
-        aProps.load (aIS);
-    }
-    catch (final IOException ex)
-    {
-      throw new UncheckedIOException ("Failed to read the version properties", ex);
-    }
-    BUILD_VERSION = aProps.getProperty ("version", UNKNOWN);
-    BUILD_TIMESTAMP = aProps.getProperty ("timestamp", UNKNOWN);
+    final BuildVersionInfo aInfo = BuildVersionInfo.readFromClassPath (XsdImagesVersion.class,
+                                                                       "xsd-images-version.properties");
+    BUILD_VERSION = aInfo.getVersion ();
+    BUILD_TIMESTAMP = aInfo.getTimestamp ();
   }
 
   private XsdImagesVersion ()

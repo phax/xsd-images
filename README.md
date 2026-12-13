@@ -211,6 +211,10 @@ others, note:
 
 # News and noteworthy
 
+v1.0.1 - work in progress
+* Requires at least ph-commons 12.9.2
+* `XsdImagesVersion` now reads the version via `BuildVersionInfo` from ph-commons 12.9.2
+
 v1.0.0 - 2026-12-07
 * Initial version: SVG and PNG diagrams of element fragments of an XML Schema in the variants `collapsed`, `expanded`, `attributes`, `types` and `full`
 
